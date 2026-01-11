@@ -1,0 +1,116 @@
+"use client";
+
+import { useState, useEffect } from "react";
+
+interface AuthModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialMode: "login" | "register";
+}
+
+export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalProps) {
+  const [mode, setMode] = useState(initialMode);
+  
+  // Reset mode when modal opens
+  useEffect(() => {
+    if (isOpen) setMode(initialMode);
+  }, [isOpen, initialMode]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      {/* Backdrop with blur */}
+      <div 
+        onClick={onClose}
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+      />
+
+      {/* Modal Card */}
+      <div className="relative w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-8 overflow-hidden animation-fade-in-up">
+        
+        {/* Decorative Top Line */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+
+        {/* Header */}
+        <div className="mb-8 text-center">
+          <h2 className="text-2xl font-bold text-white">
+            {mode === "login" ? "Welcome Back" : "Create Account"}
+          </h2>
+          <p className="text-sm text-gray-400 mt-2">
+            {mode === "login" 
+              ? "Enter your credentials to access your account." 
+              : "Join the first immutable review platform."}
+          </p>
+        </div>
+
+        {/* Form */}
+        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Email</label>
+            <input 
+              type="email" 
+              placeholder="you@example.com"
+              className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Password</label>
+            <input 
+              type="password" 
+              placeholder="••••••••"
+              className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
+            />
+          </div>
+
+          {/* Conditional Confirm Password Field */}
+          {mode === "register" && (
+            <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Confirm Password</label>
+              <input 
+                type="password" 
+                placeholder="••••••••"
+                className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
+              />
+            </div>
+          )}
+
+          <button className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-600/20 transition-all active:scale-95 mt-2">
+            {mode === "login" ? "Sign In" : "Get Started"}
+          </button>
+        </form>
+
+        {/* Footer Toggle */}
+        <div className="mt-6 text-center text-sm text-gray-400">
+          {mode === "login" ? (
+            <>
+              Don't have an account?{" "}
+              <button onClick={() => setMode("register")} className="text-blue-400 hover:text-blue-300 font-bold transition-colors">
+                Sign up
+              </button>
+            </>
+          ) : (
+            <>
+              Already have an account?{" "}
+              <button onClick={() => setMode("login")} className="text-blue-400 hover:text-blue-300 font-bold transition-colors">
+                Log in
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Close Button (X) */}
+        <button 
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+      </div>
+    </div>
+  );
+}
