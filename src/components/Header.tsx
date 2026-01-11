@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
 interface HeaderProps {
     activeTab: string;
@@ -9,13 +10,14 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
     const tabs = [
         { name: 'Review', href: '#' },
         { name: 'Blog', href: '#' },
-        { name: 'For Businesses', href: '#' },
+        { name: 'For Businesses', href: '/business' },
     ];
 
     return (
         <header className="fixed top-6 left-0 right-0 z-50 px-4 sm:px-8">
             <div className="max-w-7xl mx-auto bg-black/60 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl px-8 py-4 flex items-center justify-between">
-                {/* LEFT: Logo - Updated for ReviewChain */}
+                
+                {/* LEFT: Logo */}
                 <div className="flex items-center space-x-3 min-w-max">
                     <div className="relative h-10 w-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
                         {/* Replace with your ReviewChain logo image when ready */}
@@ -23,24 +25,40 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                     </div>
                     <div>
                         <span className="text-2xl font-bold text-white tracking-tight">ReviewChain</span>
-                        <p className="text-xs text-gray-400">Transparent & Verified Reviews</p>
+                        <p className="text-xs text-gray-400">Unbiased & Verified Reviews</p>
                     </div>
                 </div>
 
-                {/* CENTER: Your Specific Tabs */}
+                {/* CENTER: Navigation */}
                 <nav className="hidden md:flex items-center space-x-1 absolute left-1/2 transform -translate-x-1/2">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab.name}
-                            onClick={() => onTabChange(tab.name)}
-                            className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${activeTab === tab.name
-                                    ? "bg-white text-black shadow-md"
-                                    : "text-gray-300 hover:text-white hover:bg-white/10"
+                    {tabs.map((tab) => {
+                        // 3. If it's the "For Businesses" tab, use Link. Otherwise, use Button.
+                        if (tab.name === 'For Businesses') {
+                            return (
+                                <Link
+                                    key={tab.name}
+                                    href={tab.href}
+                                    className="px-4 py-2 text-sm font-medium rounded-lg transition-all text-gray-300 hover:text-white hover:bg-white/10"
+                                >
+                                    {tab.name}
+                                </Link>
+                            );
+                        }
+                        
+                        return (
+                            <button
+                                key={tab.name}
+                                onClick={() => onTabChange(tab.name)}
+                                className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                                    activeTab === tab.name
+                                        ? "bg-white text-black shadow-md"
+                                        : "text-gray-300 hover:text-white hover:bg-white/10"
                                 }`}
-                        >
-                            {tab.name}
-                        </button>
-                    ))}
+                            >
+                                {tab.name}
+                            </button>
+                        );
+                    })}
                 </nav>
 
                 {/* RIGHT: Actions */}
