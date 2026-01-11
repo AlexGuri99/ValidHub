@@ -20,10 +20,10 @@ export default function BusinessHeader({ activeTab, onTabChange }: HeaderProps) 
                 {/* LEFT: Logo - Business Edition */}
                 <div className="flex items-center space-x-3 min-w-max">
                     <div className="relative h-10 w-10 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                        <span className="text-white font-bold text-xl">B</span>
+                        <span className="text-white font-bold text-xl">VHB</span>
                     </div>
                     <div>
-                        <span className="text-2xl font-bold text-white tracking-tight">ReviewChain</span>
+                        <span className="text-2xl font-bold text-white tracking-tight">ValidHub</span>
                         <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold uppercase tracking-wider bg-white/10 text-white px-1.5 py-0.5 rounded">Business</span>
                         </div>
@@ -36,7 +36,7 @@ export default function BusinessHeader({ activeTab, onTabChange }: HeaderProps) 
                         <button
                             key={tab.name}
                             onClick={() => onTabChange(tab.name)}
-                            className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                            className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${
                                 activeTab === tab.name
                                     ? "bg-white text-black shadow-md"
                                     : "text-gray-300 hover:text-white hover:bg-white/10"
@@ -49,10 +49,10 @@ export default function BusinessHeader({ activeTab, onTabChange }: HeaderProps) 
 
                 {/* RIGHT: B2B Actions */}
                 <div className="flex items-center space-x-4">
-                    <button className="px-5 py-2 text-sm font-bold text-white hover:text-indigo-300 transition-all">
+                    <button className="px-5 py-2 text-normal font-bold text-white hover:text-indigo-300 transition-all">
                         Sign In
                     </button>
-                    <button className="px-5 py-2 text-sm font-bold text-white bg-indigo-600 border border-indigo-500/50 rounded-xl shadow-lg shadow-indigo-500/20 hover:bg-indigo-500 transition-all active:scale-95">
+                    <button className="px-5 py-2 text-normal font-bold text-white bg-indigo-600 border border-indigo-500/50 rounded-xl shadow-lg shadow-indigo-500/20 hover:bg-indigo-500 transition-all active:scale-95">
                         Book a Demo
                     </button>
                 </div>

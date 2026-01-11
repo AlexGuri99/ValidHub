@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Header from "@/components/Header";
 import { Afacad_Flux } from "next/font/google";
+import CompanySearch from "@/components/CompanySearch";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -15,7 +16,7 @@ export default function Home() {
   return (
     // BG: slate-50 (Clean Light) | Text: slate-900 | Selection: blue-200
     <main className={`${afacad.className} min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-200`}>
-      
+
       {/* The Dark Navbar */}
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
 
@@ -36,42 +37,40 @@ export default function Home() {
             <p className="max-w-xl text-slate-600 text-xl md:text-2xl leading-relaxed mb-10">
               Stop legacy platforms from manipulating your reputation.
               <span className="block font-medium leading-loose">
-                 {/* No bias: Green Underline */}
+                {/* No bias: Green Underline */}
                 <span className="decoration-emerald-300 underline decoration-4 underline-offset-4 mr-3">No bias.</span>
-                
-                 {/* No Pay-to-Remove: Red Underline */}
+                {/* No Pay-to-Remove: Red Underline */}
                 <span className="decoration-red-300 underline decoration-4 underline-offset-4 mr-3">No Pay-to-Remove.</span>
-                
-                 {/* Just honesty: Blue Underline */}
+                {/* Just honesty: Blue Underline */}
                 <span className="decoration-blue-300 underline decoration-4 underline-offset-4">Just honesty.</span>
               </span>
             </p>
           </div>
 
-          {/* RIGHT: Search Card (Light Theme) */}
+          {/* RIGHT: Search Card*/}
           <div className="flex justify-center lg:justify-end w-full">
-            <div className="w-full max-w-md bg-white border border-slate-300 p-6 rounded-2xl shadow-xl relative overflow-hidden">
-              
-              <label className="block text-lg font-semibold text-slate-900 mb-2">
-                Search for a company
-              </label>
-              <p className="text-sm text-slate-500 mb-6">
-                Search for a business or write a verified review.
-              </p>
-
-              <div className="relative group">
-                <input
-                  type="text"
-                  placeholder="Enter company..."
-                  className="w-full bg-slate-50 border border-slate-300 text-slate-900 px-5 py-4 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-slate-400"
-                />
-                <button className="absolute right-2 top-2 bottom-2 bg-blue-600 hover:bg-blue-500 text-white px-6 rounded-lg font-bold shadow-md shadow-blue-600/10 transition-all active:scale-95">
-                  Search
-                </button>
-              </div>
+            {/* 1. Main Wrapper */}
+            <div className="w-full max-w-md relative">
+                {/* 2. Background Card Layer*/}
+                <div className="absolute inset-0 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-0">
+                    {/* Decorative Top Line (ValidHub Blue) */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-500"></div>
+                    
+                    {/* Internal Glow */}
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-blue-500/10 blur-[50px]"></div>
+                </div>
+                {/* 3. Content Layer*/}
+                <div className="relative z-10 p-8">
+                    <label className="block text-lg font-semibold text-slate-900 mb-2">
+                        Search for a company
+                    </label>
+                    <p className="text-sm text-slate-500 mb-6">
+                        Search for a business or write a verified review.
+                    </p>
+                    <CompanySearch />
+                </div>
             </div>
           </div>
-
         </div>
       </div>
     </main>

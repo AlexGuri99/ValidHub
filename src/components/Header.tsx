@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import AuthModal from './AuthModal'; // Import the new modal
+import AuthModal from './AuthModal';
 
 interface HeaderProps {
     activeTab: string;
@@ -57,7 +57,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                 <button
                                     key={tab.name}
                                     onClick={() => onTabChange(tab.name)}
-                                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                                    className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${
                                         activeTab === tab.name
                                             ? "bg-white text-black shadow-md"
                                             : "text-gray-300 hover:text-white hover:bg-white/10"
@@ -73,14 +73,14 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                         {/* 2. Connect Login Button */}
                         <button 
                             onClick={() => openAuth('login')}
-                            className="px-5 py-2 text-sm font-bold text-white hover:text-blue-400 transition-all"
+                            className="px-5 py-2 text-normal font-bold text-white hover:text-blue-400 transition-all"
                         >
                             Log in
                         </button>
                         {/* 3. Connect Register Button */}
                         <button 
                             onClick={() => openAuth('register')}
-                            className="px-5 py-2 text-sm font-bold text-white bg-blue-600 border border-blue-500/50 rounded-xl shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-all active:scale-95"
+                            className="px-5 py-2 text-normal font-bold text-white bg-blue-600 border border-blue-500/50 rounded-xl shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-all active:scale-95"
                         >
                             Get Started
                         </button>
