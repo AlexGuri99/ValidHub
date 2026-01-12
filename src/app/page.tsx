@@ -38,9 +38,9 @@ export default function Home() {
               Stop legacy platforms from manipulating your reputation.
               <span className="block font-medium leading-loose">
                 {/* No bias: Green Underline */}
-                <span className="decoration-emerald-300 underline decoration-4 underline-offset-4 mr-3">No bias.</span>
+                <span className="decoration-emerald-300 underline decoration-4 underline-offset-4 mr-2">No bias.</span>
                 {/* No Pay-to-Remove: Red Underline */}
-                <span className="decoration-red-300 underline decoration-4 underline-offset-4 mr-3">No Pay-to-Remove.</span>
+                <span className="decoration-red-300 underline decoration-4 underline-offset-4 mr-2">No Pay-to-Remove.</span>
                 {/* Just honesty: Blue Underline */}
                 <span className="decoration-blue-300 underline decoration-4 underline-offset-4">Just honesty.</span>
               </span>
