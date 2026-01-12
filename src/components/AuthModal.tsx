@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { login, signup } from "@/app/auth/actions";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -10,29 +11,84 @@ interface AuthModalProps {
 
 export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalProps) {
   const [mode, setMode] = useState(initialMode);
-  
-  // Reset mode when modal opens
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Form Fields (Username removed)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   useEffect(() => {
-    if (isOpen) setMode(initialMode);
+    if (isOpen) {
+      setMode(initialMode);
+      setErrorMsg(null);
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
+    }
   }, [isOpen, initialMode]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    const formData = new FormData();
+    formData.append("email", email);
+    formData.append("password", password);
+
+    try {
+      if (mode === "login") {
+        const res = await login(formData);
+        if (res?.error) {
+          setErrorMsg(res.error);
+        } else {
+          onClose();
+          window.location.reload();
+        }
+      } else {
+        // Registration Logic
+        if (password !== confirmPassword) {
+          setErrorMsg("Passwords do not match");
+          setIsLoading(false);
+          return;
+        }
+        if (password.length < 6) {
+          setErrorMsg("Password must be at least 6 characters");
+          setIsLoading(false);
+          return;
+        }
+        
+        // No need to append username anymore
+        
+        const res = await signup(formData);
+        if (res?.error) {
+          setErrorMsg(res.error);
+        } else {
+          onClose();
+          window.location.reload();
+        }
+      }
+    } catch (err) {
+      setErrorMsg("An unexpected error occurred.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Backdrop with blur */}
       <div 
         onClick={onClose}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
       />
 
-      {/* Modal Card */}
       <div className="relative w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-8 overflow-hidden animation-fade-in-up">
-        
-        {/* Decorative Top Line */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
 
-        {/* Header */}
         <div className="mb-8 text-center">
           <h2 className="text-2xl font-bold text-white">
             {mode === "login" ? "Welcome Back" : "Create Account"}
@@ -44,44 +100,58 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
           </p>
         </div>
 
-        {/* Form */}
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+        {errorMsg && (
+          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm font-bold text-center">
+            {errorMsg}
+          </div>
+        )}
+
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          
+          {/* USERNAME FIELD REMOVED */}
+
           <div>
             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Email</label>
             <input 
               type="email" 
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
             />
           </div>
-
           <div>
             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Password</label>
             <input 
               type="password" 
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
             />
           </div>
-
-          {/* Conditional Confirm Password Field */}
           {mode === "register" && (
             <div className="animate-in fade-in slide-in-from-top-2 duration-300">
               <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Confirm Password</label>
               <input 
                 type="password" 
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
               />
             </div>
           )}
-
-          <button className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-600/20 transition-all active:scale-95 mt-2">
-            {mode === "login" ? "Sign In" : "Get Started"}
+          <button 
+            disabled={isLoading}
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-600/20 transition-all active:scale-95 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? "Processing..." : (mode === "login" ? "Sign In" : "Get Started")}
           </button>
         </form>
-
-        {/* Footer Toggle */}
         <div className="mt-6 text-center text-sm text-gray-400">
           {mode === "login" ? (
             <>
@@ -99,8 +169,6 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
             </>
           )}
         </div>
-
-        {/* Close Button (X) */}
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
@@ -109,7 +177,6 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-
       </div>
     </div>
   );

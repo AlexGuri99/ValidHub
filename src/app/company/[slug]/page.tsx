@@ -8,51 +8,65 @@ const afacad = Afacad_Flux({
   weight: ["400", "500", "600", "700", "800", "900"],
 });
 
-// Helper to render stars
-const StarRating = ({ rating }: { rating: number }) => {
+// 1. Add 'size' to the props
+const StarRating = ({ rating, size = "w-6 h-6" }: { rating: number, size?: string }) => {
+  const score = Math.max(0, Math.min(5, Number(rating) || 0));
+  
   return (
-    <div className="flex gap-1 text-yellow-400">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <svg
-          key={star}
-          className={`w-5 h-5 ${star <= Math.round(rating) ? "fill-current" : "text-slate-200 fill-current"}`}
-          viewBox="0 0 20 20"
-        >
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((starIndex) => {
+        const fillAmount = Math.max(0, Math.min(1, score - (starIndex - 1)));
+        
+        return (
+          // 2. Apply the dynamic size class here to the wrapper
+          <div key={starIndex} className={`relative ${size}`}>
+            
+            {/* Background Star: Set to w-full h-full to fill the wrapper */}
+            <svg
+              className="w-full h-full text-slate-200 absolute top-0 left-0"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+            
+            {/* Foreground Star: Also set to w-full h-full */}
+            <div 
+                className="absolute top-0 left-0 h-full overflow-hidden" 
+                style={{ width: `${fillAmount * 100}%` }}
+            >
+                <svg
+                className="w-full h-full text-yellow-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+                >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
 
-// 1. CHANGED: Update the type definition to wrap params in Promise
 export default async function CompanyPage({ params }: { params: Promise<{ slug: string }> }) {
-  
-  // 2. CHANGED: Await the params before using them
   const { slug } = await params;
-
   const supabase = await createClient();
 
-  // 1. Fetch Business Details
   const { data: company, error: companyError } = await supabase
     .from("businesses")
     .select("*")
-    .eq("slug", slug) // 3. CHANGED: Use the awaited 'slug' variable
+    .eq("slug", slug)
     .single();
 
   if (companyError || !company) {
     notFound();
   }
 
-  // 2. Fetch Reviews
   const { data: reviews } = await supabase
     .from("reviews")
-    .select(`
-      *,
-      profiles (
-        full_name
-      )
-    `)
+    .select(`*, profiles (full_name)`)
     .eq("business_id", company.id)
     .eq("status", "active")
     .order("created_at", { ascending: false });
@@ -74,20 +88,14 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           <div className="flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
             
             <div className="flex items-center gap-6">
-              {/* Logo Box */}
               <div className="w-24 h-24 bg-white border border-slate-200 rounded-2xl shadow-lg flex items-center justify-center overflow-hidden p-2 relative z-10">
                  {company.logo ? (
-                     <img 
-                        src={company.logo} 
-                        alt={`${company.name} Logo`} 
-                        className="w-full h-full object-contain"
-                     />
+                     <img src={company.logo} alt={`${company.name} Logo`} className="w-full h-full object-contain"/>
                  ) : (
                      <div className="text-3xl font-bold text-slate-300">{company.name.charAt(0)}</div>
                  )}
               </div>
 
-              {/* Company Info */}
               <div>
                 <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                   {company.name}
@@ -99,7 +107,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 </h1>
                 
                 <div className="flex items-center gap-3 mt-1 text-slate-600">
-                    <a href={`${company.domain}`} target="_blank" className="hover:text-blue-600 transition-colors flex items-center gap-1 font-medium">
+                    <a href={`https://${company.domain}`} target="_blank" className="hover:text-blue-600 transition-colors flex items-center gap-1 font-medium">
                         {company.domain}
                         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                     </a>
@@ -107,9 +115,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
 
                 <div className="flex items-center gap-3 mt-4">
                    <div className="flex items-center justify-center w-12 h-12 bg-slate-900 text-white font-bold text-lg rounded-lg">
-                      {company.overall_rating || "0.0"}
+                      {Number(company.overall_rating || 0).toFixed(1)}
                    </div>
                    <div>
+                      {/* USE THE NEW COMPONENT HERE */}
                       <StarRating rating={Number(company.overall_rating) || 0} />
                       <p className="text-xs text-slate-500 font-medium mt-0.5">{reviewCount} verified reviews</p>
                    </div>
@@ -122,7 +131,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     Write a Review
                 </button>
             </div>
-
           </div>
         </div>
       </div>
@@ -154,6 +162,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                                     </div>
                                 </div>
                             </div>
+                            {/* USE IT FOR INDIVIDUAL REVIEWS TOO */}
                             <StarRating rating={review.rating} />
                         </div>
 
@@ -177,7 +186,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                                     <span className="text-xs text-slate-400 italic">Unverified</span>
                                 )}
                             </div>
-
                             {review.blockchain_hash && (
                                 <div className="text-[10px] text-slate-300 font-mono flex items-center gap-1 cursor-pointer hover:text-blue-500 transition-colors">
                                     Tx: {review.blockchain_hash.substring(0, 8)}...
@@ -192,6 +200,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 )}
             </div>
           </div>
+
           {/* RIGHT COL: Sidebar */}
           <div className="lg:col-span-1 space-y-6">
              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
@@ -200,7 +209,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     {company.description || "No description available."}
                 </p>
                 <div className="mt-6 pt-6 border-t border-slate-100">
-                    <a href={`${company.domain}`} target="_blank" className="block w-full text-center py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
+                    <a href={`https://${company.domain}`} target="_blank" className="block w-full text-center py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
                         Visit Website
                     </a>
                 </div>
