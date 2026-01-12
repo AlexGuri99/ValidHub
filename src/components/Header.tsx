@@ -50,7 +50,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
         { name: 'Blog', href: '#' },
         { name: 'For Businesses', href: '/business' },
     ];
-    
+
     return (
         <>
             <header className="fixed top-6 left-0 right-0 z-50 px-4 sm:px-8">
@@ -121,8 +121,8 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                                 <p className="text-sm text-slate-400">Signed in as</p>
                                                 <p className="text-sm font-bold text-white truncate">{user.email}</p>
                                             </div>
-                                            <Link href="/profile" className="block px-4 py-2 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
-                                                My Profile
+                                            <Link href="/reviews" className="block px-4 py-2 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                                                My reviews
                                             </Link>
                                             <Link href="/settings" className="block px-4 py-2 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
                                                 Settings
