@@ -10,7 +10,7 @@ export async function searchCompanies(query: string) {
   const { data, error } = await supabase
     .from("businesses")
     .select("id, name, slug, domain")
-    .ilike("name", `%${query}%`) // Case-insensitive partial match
+    .ilike("name", `%${query}%`)
     .limit(5);
 
   if (error) {

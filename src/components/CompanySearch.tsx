@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { searchCompanies } from "@/app/actions"; // Import the action we just made
+import { searchCompanies } from "@/app/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -51,10 +51,10 @@ export default function CompanySearch() {
   }, []);
 
   const handleSearch = () => {
-     if(query) {
-         // Perform full search action (e.g. navigate to search results page)
-         console.log("Searching for:", query);
-     }
+    if (query) {
+      // Perform full search action (e.g. navigate to search results page)
+      console.log("Searching for:", query);
+    }
   };
 
   return (
@@ -67,16 +67,16 @@ export default function CompanySearch() {
         onFocus={() => query.length >= 2 && setIsOpen(true)}
         className="w-full bg-slate-50 border border-slate-300 text-slate-900 px-5 py-4 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-slate-400"
       />
-      
+
       {/* Search Button */}
-      <button 
+      <button
         onClick={handleSearch}
         className="absolute right-2 top-2 bottom-2 bg-blue-600 hover:bg-blue-500 text-white px-6 rounded-lg font-bold shadow-md shadow-blue-600/10 transition-all active:scale-95"
       >
         {isLoading ? (
-            <span className="animate-spin inline-block h-4 w-4 border-2 border-white/30 border-t-white rounded-full" />
+          <span className="animate-spin inline-block h-4 w-4 border-2 border-white/30 border-t-white rounded-full" />
         ) : (
-            "Search"
+          "Search"
         )}
       </button>
 
@@ -87,18 +87,18 @@ export default function CompanySearch() {
             <ul>
               {results.map((company) => (
                 <li key={company.id} className="border-b border-slate-50 last:border-none">
-                  <Link 
-                    href={`/review/${company.slug}`} // Assuming you have a dynamic route like this
-                    className="block px-5 py-3 hover:bg-slate-50 transition-colors cursor-pointer flex justify-between items-center group/item"
+                  <Link
+                    href={`/company/${company.slug}`}
+                    className="block px-5 py-3 hover:bg-slate-50..."
                     onClick={() => setIsOpen(false)}
                   >
                     <div>
-                        <p className="font-semibold text-slate-900">{company.name}</p>
-                        <p className="text-xs text-slate-400">{company.domain}</p>
+                      <p className="font-semibold text-slate-900">{company.name}</p>
+                      <p className="text-xs text-slate-400">{company.domain}</p>
                     </div>
                     {/* Arrow Icon on Hover */}
                     <svg className="w-4 h-4 text-slate-300 group-hover/item:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                   </Link>
                 </li>

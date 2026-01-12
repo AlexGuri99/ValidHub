@@ -1,4 +1,4 @@
-"use client"; // Needs client for state
+"use client";
 
 import { useState } from 'react';
 import Image from 'next/image';
@@ -29,8 +29,9 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
         <>
             <header className="fixed top-6 left-0 right-0 z-50 px-4 sm:px-8">
                 <div className="max-w-7xl mx-auto bg-black/60 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl px-8 py-4 flex items-center justify-between">
-                    {/* LEFT: Logo */}
-                    <div className="flex items-center space-x-3 min-w-max">
+                    
+                    {/* LEFT: Logo (Now Clickable) */}
+                    <Link href="/" className="flex items-center space-x-3 min-w-max hover:opacity-80 transition-opacity">
                         <div className="relative h-10 w-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
                             <span className="text-white font-bold text-xl">VH</span>
                         </div>
@@ -38,7 +39,8 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                             <span className="text-2xl font-bold text-white tracking-tight">ValidHub</span>
                             <p className="text-xs text-gray-400">Unbiased & Verified Reviews</p>
                         </div>
-                    </div>
+                    </Link>
+
                     {/* CENTER: Navigation */}
                     <nav className="hidden md:flex items-center space-x-1 absolute left-1/2 transform -translate-x-1/2">
                         {tabs.map((tab) => {
@@ -68,6 +70,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                             );
                         })}
                     </nav>
+
                     {/* RIGHT: Actions */}
                     <div className="flex items-center space-x-4">
                         {/* 2. Connect Login Button */}
