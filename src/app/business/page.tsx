@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import BusinessHeader from "@/components/BusinessHeader";
+import AuthModal from "@/components/AuthModal";
 import { Afacad_Flux } from "next/font/google";
 
 const afacad = Afacad_Flux({
@@ -11,6 +12,15 @@ const afacad = Afacad_Flux({
 
 export default function BusinessHome() {
   const [activeTab, setActiveTab] = useState("Features");
+  
+  // Modal State
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+
+  const openAuth = (mode: "login" | "register") => {
+      setAuthMode(mode);
+      setIsAuthOpen(true);
+  };
 
   return (
     // BG: slate-50 (Light) | Selection: indigo-200
@@ -27,7 +37,7 @@ export default function BusinessHome() {
           {/* LEFT: Business Value Prop */}
           <div className="flex flex-col items-start text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-6 uppercase tracking-widest">
-              For Enterprise & SMB
+              For SMB to Enterprise
             </div>
 
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-normal tracking-tight leading-[1.1] mb-8">
@@ -46,7 +56,10 @@ export default function BusinessHome() {
             </p>
             
             <div className="flex gap-4">
-                <button className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all active:scale-95 text-lg">
+                <button 
+                    onClick={() => openAuth('register')}
+                    className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all active:scale-95 text-lg"
+                >
                     Start Free Trial
                 </button>
                 <button className="px-8 py-4 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 font-bold rounded-xl transition-all text-lg">
@@ -87,7 +100,10 @@ export default function BusinessHome() {
                     />
                 </div>
                 
-                <button className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-lg font-bold shadow-md transition-all active:scale-95 mt-2">
+                <button 
+                    onClick={() => openAuth('register')}
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-lg font-bold shadow-md transition-all active:scale-95 mt-2"
+                >
                   Check Eligibility
                 </button>
               </div>
@@ -104,6 +120,14 @@ export default function BusinessHome() {
 
         </div>
       </div>
+
+      {/* Auth Modal for "Start Free Trial" & "Check Eligibility" */}
+      <AuthModal 
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        initialMode={authMode}
+        isBusiness={true}
+      />
     </main>
   );
 }

@@ -7,14 +7,15 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialMode: "login" | "register";
+  isBusiness?: boolean;
 }
 
-export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, initialMode, isBusiness = false }: AuthModalProps) {
   const [mode, setMode] = useState(initialMode);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Form Fields (Username removed)
+  // Form Fields
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -38,9 +39,14 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
     formData.append("email", email);
     formData.append("password", password);
 
+    // Determine the role for this specific modal instance
+    const role = isBusiness ? 'business' : 'consumer';
+
     try {
       if (mode === "login") {
-        const res = await login(formData);
+        // --- UPDATED: Pass the expected role to login ---
+        const res = await login(formData, role);
+        
         if (res?.error) {
           setErrorMsg(res.error);
         } else {
@@ -60,9 +66,9 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
           return;
         }
         
-        // No need to append username anymore
+        // --- Pass the role to signup ---
+        const res = await signup(formData, role);
         
-        const res = await signup(formData);
         if (res?.error) {
           setErrorMsg(res.error);
         } else {
@@ -86,17 +92,27 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
         className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
       />
 
-      <div className="relative w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-8 overflow-hidden animation-fade-in-up">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+      <div className="relative w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-8 overflow-hidden animate-in fade-in zoom-in-95">
+        
+        {/* Decorative Line */}
+        <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${
+            isBusiness ? "from-indigo-500 to-purple-500" : "from-blue-500 to-indigo-500"
+        }`} />
 
         <div className="mb-8 text-center">
           <h2 className="text-2xl font-bold text-white">
-            {mode === "login" ? "Welcome Back" : "Create Account"}
+            {mode === "login" 
+                ? (isBusiness ? "Business Login" : "Welcome Back")
+                : (isBusiness ? "Create Business Account" : "Create Account")
+            }
           </h2>
           <p className="text-sm text-gray-400 mt-2">
             {mode === "login" 
               ? "Enter your credentials to access your account." 
-              : "Join the first immutable review platform."}
+              : (isBusiness 
+                  ? "Claim your company profile and manage reviews." 
+                  : "Join the first immutable review platform.")
+            }
           </p>
         </div>
 
@@ -108,19 +124,20 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           
-          {/* USERNAME FIELD REMOVED */}
-
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Email</label>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                {isBusiness ? "Work Email" : "Email"}
+            </label>
             <input 
               type="email" 
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={isBusiness ? "name@company.com" : "you@example.com"}
               className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
             />
           </div>
+
           <div>
             <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Password</label>
             <input 
@@ -132,6 +149,7 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
               className="w-full bg-black/40 border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
             />
           </div>
+
           {mode === "register" && (
             <div className="animate-in fade-in slide-in-from-top-2 duration-300">
               <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Confirm Password</label>
@@ -145,13 +163,19 @@ export default function AuthModal({ isOpen, onClose, initialMode }: AuthModalPro
               />
             </div>
           )}
+
           <button 
             disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-600/20 transition-all active:scale-95 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`w-full text-white py-3.5 rounded-xl font-bold shadow-lg transition-all active:scale-95 mt-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                isBusiness 
+                ? "bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/20" 
+                : "bg-blue-600 hover:bg-blue-500 shadow-blue-600/20"
+            }`}
           >
             {isLoading ? "Processing..." : (mode === "login" ? "Sign In" : "Get Started")}
           </button>
         </form>
+
         <div className="mt-6 text-center text-sm text-gray-400">
           {mode === "login" ? (
             <>
