@@ -65,11 +65,16 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
+  // UPDATED QUERY: 
+  // 1. Removed 'status' check for immediate visibility
+  // 2. Changed 'full_name' to 'username' to match profiles table
   const { data: reviews } = await supabase
     .from("reviews")
-    .select(`*, profiles (full_name)`)
+    .select(`
+        *, 
+        profiles (username) 
+    `)
     .eq("business_id", company.id)
-    .eq("status", "active")
     .order("created_at", { ascending: false });
 
   const reviewList = reviews || [];
@@ -156,11 +161,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-600 font-bold text-sm">
-                        {review.profiles?.full_name ? review.profiles.full_name.charAt(0).toUpperCase() : "U"}
+                        {/* UPDATE: Use username instead of full_name */}
+                        {review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"}
                       </div>
                       <div>
                         <h4 className="font-bold text-slate-900 text-sm">
-                          {review.profiles?.full_name || "Anonymous User"}
+                          {/* UPDATE: Use username instead of full_name */}
+                          {review.profiles?.username || "Anonymous User"}
                         </h4>
                         <div className="flex items-center gap-2 text-xs text-slate-400">
                           <span>{new Date(review.created_at).toLocaleDateString()}</span>
