@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Ghost } from "lucide-react";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -132,7 +132,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
-
                 {/* 3. Ratings (Stacked below Link) */}
                 <div className="flex items-center gap-3 mt-2">
                   <div className="flex items-center justify-center w-12 h-12 bg-slate-900 text-white font-bold text-lg rounded-lg">
@@ -140,10 +139,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   </div>
                   <div>
                     <StarRating rating={Number(company.overall_rating) || 0} />
-                    <p className="text-xs text-slate-500 font-medium mt-0.5">{reviewCount} verified reviews</p>
+                    <p className="text-sm text-slate-500 font-medium mt-0.5">{reviewCount} verified reviews</p>
                   </div>
                 </div>
-
               </div>
             </div>
             {/* Button Column */}
@@ -163,20 +161,35 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           {/* LEFT COL: Reviews Stream */}
           <div className="lg:col-span-2 space-y-8">
             <div className="flex items-center justify-between pb-6 border-b border-slate-200">
-              <h2 className="text-xl font-bold text-slate-900">Reviews</h2>
+              <h2 className="text-2xl font-bold text-slate-900">Reviews</h2>
             </div>
 
             <div className="space-y-6">
               {reviewList.length > 0 ? reviewList.map((review: any) => (
                 <div key={review.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
+                    {/* ... inside map((review) => ... */}
+
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-600 font-bold text-sm">
-                        {review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"}
+                      {/* AVATAR CIRCLE */}
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-normal ${review.is_anonymous
+                          ? "bg-slate-100 text-slate-400" // Ghost Style
+                          : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-600" // Normal Style
+                        }`}>
+                        {review.is_anonymous ? (
+                          <Ghost className="w-6 h-6" /> // 
+                        ) : (
+                          review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"
+                        )}
                       </div>
+
+                      {/* NAME & DATE */}
                       <div>
-                        <h4 className="font-bold text-slate-900 text-sm">
-                          {review.profiles?.username || "Anonymous User"}
+                        <h4 className="font-bold text-slate-900 text-normal">
+                          {review.is_anonymous
+                            ? "Anonymous Reviewer"
+                            : (review.profiles?.username || "Anonymous User")
+                          }
                         </h4>
                         <div className="flex items-center gap-2 text-xs text-slate-400">
                           <span>{new Date(review.created_at).toLocaleDateString()}</span>

@@ -30,11 +30,11 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
 
     // --- VALIDATION LOGIC ---
     const isValid =
-        rating > 0 &&                                       // 1. Rating selected
-        content.length >= 15 &&                             // 2. Min 15 chars
-        verificationType !== null &&                        // 3. Verification type chosen
-        verificationFile !== null &&                        // 4. File uploaded
-        isIncentivized === true;                            // 5. Incentive disclosure marked
+        rating > 0 &&                                           // 1. Rating selected
+        content.length >= 15 &&                                 // 2. Min 15 chars
+        verificationType !== null &&                            // 3. Verification type chosen
+        verificationFile !== null &&                            // 4. File uploaded
+        isIncentivized === true;                                // 5. Incentive disclosure marked
 
     const handleSubmit = async () => {
         if (!isValid) return;
@@ -42,8 +42,11 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
         setIsLoading(true);
         setError(null);
 
-        // Note: In production, upload 'verificationFile' here.
-        const res = await createReview(businessId, rating, content);
+        // Note: In production, you would upload 'verificationFile' to storage here 
+        // and pass the URL to the server action. For now, we just pass the metadata.
+
+        // UPDATE: Passing 'isAnonymous' to the server action
+        const res = await createReview(businessId, rating, content, isAnonymous);
 
         if (res.error) {
             setError(res.error);
@@ -160,7 +163,7 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                         </button>
                     </div>
 
-                    {/* GOLD: ZK Email (Restored Informative Text) */}
+                    {/* GOLD: ZK Email */}
                     {verificationType === 'gold' && (
                         <div className="bg-yellow-50/50 border border-yellow-200 rounded-xl p-4 animate-in fade-in zoom-in-95 duration-200">
                             <p className="text-xs text-slate-600 mb-3 leading-relaxed">
@@ -174,14 +177,12 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             />
                         </div>
                     )}
-
-                    {/* SILVER: AI Upload (Restored Informative Text & Grid) */}
+                    {/* SILVER: AI Upload */}
                     {verificationType === 'silver' && (
                         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 animate-in fade-in zoom-in-95 duration-200 space-y-3">
                             <p className="text-xs text-slate-600">
                                 Upload a photo/PDF of your invoice. Our AI extracts metadata to verify the purchase.
                             </p>
-
                             {/* File Upload Area */}
                             <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-white transition-colors cursor-pointer relative group">
                                 <input
@@ -205,8 +206,7 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                                     )}
                                 </div>
                             </div>
-
-                            {/* Metadata Extraction Preview (Static for now) */}
+                            {/* Metadata Extraction Preview */}
                             <div className="grid grid-cols-3 gap-2 mt-2 opacity-50 pointer-events-none grayscale">
                                 <div className="bg-white border border-slate-200 p-2 rounded text-center">
                                     <div className="text-[10px] text-slate-400 uppercase font-bold">Order ID</div>
@@ -223,17 +223,14 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             </div>
                         </div>
                     )}
-
                     {/* Validation Helper for File */}
                     {verificationType && !verificationFile && (
                         <p className="text-[12px] text-red-500 mt-2 font-medium">Please upload a document to proceed.</p>
                     )}
                 </div>
-
                 {/* 4. TOGGLES */}
                 <div className="space-y-4 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-
-                    {/* Anonymity Toggle (Optional) */}
+                    {/* Anonymity Toggle */}
                     <div className="flex items-center justify-between">
                         <div>
                             <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -251,10 +248,8 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
                         </label>
                     </div>
-
                     <div className="h-px bg-slate-200" />
-
-                    {/* Incentive Disclosure (MANDATORY CHECK) */}
+                    {/* Incentive Disclosure */}
                     <div className="flex items-center justify-between">
                         <div>
                             <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
