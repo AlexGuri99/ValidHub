@@ -96,10 +96,6 @@ export default function CompanySearch() {
                       <p className="font-semibold text-slate-900">{company.name}</p>
                       <p className="text-xs text-slate-400">{company.domain}</p>
                     </div>
-                    {/* Arrow Icon on Hover */}
-                    <svg className="w-4 h-4 text-slate-300 group-hover/item:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
                   </Link>
                 </li>
               ))}

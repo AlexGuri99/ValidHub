@@ -342,7 +342,7 @@ export default function BusinessDashboard() {
             <div>
                 <div className="flex items-center gap-2 mb-1">
                 <h2 className="text-2xl font-bold text-slate-900">{business?.name}</h2>
-                <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border ${
+                <span className={`px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider rounded-full border ${
                     business?.plan_tier === 'pro' || business?.plan_tier === 'enterprise' 
                     ? 'bg-indigo-50 text-indigo-600 border-indigo-100'
                     : 'bg-emerald-50 text-emerald-600 border-emerald-100'
