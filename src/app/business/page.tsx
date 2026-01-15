@@ -33,9 +33,9 @@ export default function BusinessHome() {
   // 1. CHECK AUTH ON LOAD
   useEffect(() => {
     const checkUser = async () => {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUser(user);
-        setLoadingSession(false);
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+      setLoadingSession(false);
     };
     checkUser();
   }, []);
@@ -119,6 +119,14 @@ export default function BusinessHome() {
                         View Pricing
                     </button>
                 </div>
+                
+                {/* NEW: No Credit Card Tag */}
+                <p className="mt-1 text-sm font-semibold text-slate-500 flex items-center gap-1.5 ml-2">
+                    <svg className="w-3.5 h-3.5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    No credit card required
+                </p>
               </div>
 
               {/* RIGHT: "Claim Profile" Card */}
@@ -199,11 +207,11 @@ export default function BusinessHome() {
                   </div>
                   
                   <div className="mt-6 pt-6 border-t border-slate-100 flex items-center gap-3">
-                     <div className="flex -space-x-2">
+                      <div className="flex -space-x-2">
                         <div className="w-8 h-8 rounded-full bg-indigo-100 border-2 border-white flex items-center justify-center text-[10px] font-bold text-indigo-600">A</div>
                         <div className="w-8 h-8 rounded-full bg-violet-100 border-2 border-white flex items-center justify-center text-[10px] font-bold text-violet-600">B</div>
-                     </div>
-                     <span className="text-xs text-slate-400">Join 400+ verified businesses</span>
+                      </div>
+                      <span className="text-xs text-slate-400">Join 400+ verified businesses</span>
                   </div>
                 </div>
               </div>
