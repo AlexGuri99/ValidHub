@@ -97,9 +97,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       <HeaderWrapper />
       <div className="h-24"></div>
       {/* HERO SECTION */}
-      <div className="bg-white border-b border-slate-200 shadow-sm relative overflow-hidden">
+      <div className="max-w-7xl mx-auto bg-white border border-slate-200 shadow-sm relative overflow-hidden rounded-2xl mt-6">
         <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 blur-[100px] pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 py-10 sm:px-8">
+        <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
           <div className="flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
             <div className="flex items-center gap-6">
               {/* Logo Box */}
@@ -110,10 +110,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <div className="text-3xl font-bold text-slate-300">{company.name.charAt(0)}</div>
                 )}
               </div>
-
               {/* Text Info - VERTICAL STACK */}
               <div className="flex flex-col gap-1">
-
                 {/* Name + Badge */}
                 <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                   {company.name}
@@ -126,7 +124,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     </div>
                   </div>
                 </h1>
-
                 {/* Link */}
                 <a
                   href={`https://${company.domain}`}
@@ -138,7 +135,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
-
                 {/* Ratings */}
                 <div className="flex items-center gap-3 mt-2">
                   <div className="flex items-center justify-center w-12 h-12 bg-slate-900 text-white font-bold text-lg rounded-lg">
@@ -152,7 +148,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
 
               </div>
             </div>
-
             {/* Write Review Button Column */}
             <div className="flex flex-col gap-3 w-full md:w-auto">
               <WriteReviewButton
@@ -164,7 +159,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
       </div>
-
       {/* CONTENT GRID */}
       <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -173,13 +167,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h2 className="text-2xl font-bold text-slate-900">Reviews</h2>
             </div>
-
             <div className="space-y-6">
               {reviewList.length > 0 ? reviewList.map((review: any) => (
                 <div key={review.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-3">
-
                       {/* AVATAR: HANDLES GHOST OR INITIALS */}
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-normal ${review.is_anonymous
                           ? "bg-slate-100 text-slate-800" // Ghost Style
@@ -191,7 +183,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                           review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"
                         )}
                       </div>
-
                       {/* NAME & DATE */}
                       <div>
                         <h4 className="font-bold text-slate-900 text-normal">
@@ -205,13 +196,11 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                         </div>
                       </div>
                     </div>
-
                     <StarRating rating={review.rating} />
                   </div>
                   <p className="text-slate-600 leading-relaxed text-sm md:text-base">
                     {review.content}
                   </p>
-
                   <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {review.verification_type === 'gold' && (
@@ -226,15 +215,14 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                           </div>
                         </div>
                       )}
-
                       {review.verification_type === 'silver' && (
                         <div className="group relative flex items-center">
-                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200">
+                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200">
                             Receipt Validated with AI
                           </span>
                           {/* Tooltip */}
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 px-3 py-2 bg-slate-900 text-white text-[12px] leading-tight text-center rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
-                            Purchase verified by analyzing an uploaded invoice or receipt using artificial intelligence.
+                            Purchase verified by analyzing an uploaded invoice or receipt using AI Forensic Analysis.
                             <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
                           </div>
                         </div>
@@ -254,7 +242,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               )}
             </div>
           </div>
-
           {/* RIGHT COL: Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">

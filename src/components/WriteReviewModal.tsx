@@ -95,11 +95,18 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
         setIsLoading(true);
         setError(null);
 
-        // Note: In production, you would upload 'verificationFile' to storage here 
-        // and pass the URL to the server action. For now, we just pass the metadata.
+        // Determine the final verification type to send
+        const finalVerificationType = verificationType || 'none';
 
-        // UPDATE: Passing 'isAnonymous' to the server action
-        const res = await createReview(businessId, rating, content, isAnonymous, generatedNullifier);
+        // UPDATE: Pass finalVerificationType as the 5th argument
+        const res = await createReview(
+            businessId,
+            rating,
+            content,
+            isAnonymous,
+            finalVerificationType,
+            generatedNullifier
+        );
 
         if (res.error) {
             setError(res.error);
@@ -110,7 +117,7 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
             setContent("");
             setVerificationType(null);
             setVerificationFile(null);
-            setGeneratedNullifier(undefined); // Reset
+            setGeneratedNullifier(undefined);
             setIsAnonymous(false);
             setIsIncentivized(false);
             setIsLoading(false);

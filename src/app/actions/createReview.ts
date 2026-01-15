@@ -8,6 +8,7 @@ export async function createReview(
   rating: number, 
   content: string, 
   isAnonymous: boolean,
+  verificationType: 'gold' | 'silver' | 'none', // <--- NEW PARAMETER
   nullifierHash?: string 
 ) {
   const supabase = await createClient();
@@ -15,36 +16,32 @@ export async function createReview(
 
   if (!user) return { error: "Unauthorized" };
 
-  // 1. ZK/Nullifier Enforcement
-  if (nullifierHash) {
-    // Attempt to insert the lock immediately into 'nullifiers'
-    // If it fails (duplicate), we know it's already used.
+  // 1. ZK/Nullifier Enforcement (Only for Gold)
+  if (verificationType === 'gold' && nullifierHash) {
     const { error: insertError } = await supabase
-      .from("nullifiers") // <--- CORRECT TABLE NAME
+      .from("nullifiers")
       .insert({
         nullifier_hash: nullifierHash,
         business_id: businessId
       });
       
-    // Check specifically for duplicate key violation (Code 23505 in Postgres)
     if (insertError) {
        if (insertError.code === '23505') {
            return { error: "This receipt has already been used to review this company." };
        }
        console.error("Nullifier Error:", insertError);
-       // CRITICAL: Stop here if we can't verify uniqueness
        return { error: "Verification system failed. Please try again." };
     }
   }
 
-  // 2. Insert the Review (Only happens if Step 1 succeeded)
+  // 2. Insert the Review
   const { error } = await supabase.from("reviews").insert({
     business_id: businessId,
     user_id: user.id,
     rating,
     content,
     is_anonymous: isAnonymous,
-    verification_type: nullifierHash ? 'gold' : 'none' 
+    verification_type: verificationType // <--- USE THE PASSED VALUE
   });
 
   if (error) {
