@@ -10,7 +10,7 @@ const afacad = Afacad_Flux({
   weight: ["400", "500", "600", "700", "800", "900"],
 });
 
-// 1. Add 'size' to the props
+// 1. StarRating Component with 'size' fix
 const StarRating = ({ rating, size = "w-6 h-6" }: { rating: number, size?: string }) => {
   const score = Math.max(0, Math.min(5, Number(rating) || 0));
 
@@ -20,10 +20,8 @@ const StarRating = ({ rating, size = "w-6 h-6" }: { rating: number, size?: strin
         const fillAmount = Math.max(0, Math.min(1, score - (starIndex - 1)));
 
         return (
-          // 2. Apply the dynamic size class here to the wrapper
           <div key={starIndex} className={`relative ${size}`}>
-
-            {/* Background Star: Set to w-full h-full to fill the wrapper */}
+            {/* Background Star */}
             <svg
               className="w-full h-full text-slate-200 absolute top-0 left-0"
               fill="currentColor"
@@ -37,7 +35,6 @@ const StarRating = ({ rating, size = "w-6 h-6" }: { rating: number, size?: strin
               className="absolute top-0 left-0 h-full overflow-hidden"
               style={{ width: `${fillAmount * 100}%` }}
             >
-              {/* FIX: Use `size` instead of `w-full h-full` to prevent shrinking */}
               <svg
                 className={`${size} text-yellow-400`}
                 fill="currentColor"
@@ -57,6 +54,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const supabase = await createClient();
 
+  // 1. Get Current User
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { data: company, error: companyError } = await supabase
     .from("businesses")
     .select("*")
@@ -67,7 +67,19 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
-  // UPDATED QUERY: 
+  // 2. Check if User has ALREADY reviewed this company
+  let hasReviewed = false;
+  if (user) {
+    const { count } = await supabase
+      .from("reviews")
+      .select("id", { count: 'exact', head: true })
+      .eq("business_id", company.id)
+      .eq("user_id", user.id);
+
+    hasReviewed = (count || 0) > 0;
+  }
+
+  // 3. Fetch Reviews
   const { data: reviews } = await supabase
     .from("reviews")
     .select(`
@@ -83,19 +95,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   return (
     <main className={`${afacad.className} min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-200`}>
       <HeaderWrapper />
-
       <div className="h-24"></div>
-
       {/* HERO SECTION */}
       <div className="bg-white border-b border-slate-200 shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 blur-[100px] pointer-events-none" />
-
         <div className="max-w-7xl mx-auto px-6 py-10 sm:px-8">
           <div className="flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
-
-            {/* Logo + Text Column */}
             <div className="flex items-center gap-6">
-
               {/* Logo Box */}
               <div className="w-24 h-24 bg-white border border-slate-200 rounded-2xl shadow-lg flex items-center justify-center overflow-hidden p-2 relative z-10 flex-shrink-0">
                 {company.logo ? (
@@ -108,20 +114,20 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               {/* Text Info - VERTICAL STACK */}
               <div className="flex flex-col gap-1">
 
-                {/* 1. Name + Badge */}
+                {/* Name + Badge */}
                 <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
                   {company.name}
                   <div className="group relative flex items-center">
                     <BadgeCheck className="w-6 h-6 text-white fill-blue-500 cursor-help" />
                     {/* Tooltip */}
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-max px-3 py-1.5 bg-slate-900 text-white text-xs rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max px-3 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
                       Claimed and verified profile
                       <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
                     </div>
                   </div>
                 </h1>
 
-                {/* 2. Link (Stacked below Name) */}
+                {/* Link */}
                 <a
                   href={`https://${company.domain}`}
                   target="_blank"
@@ -132,7 +138,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
-                {/* 3. Ratings (Stacked below Link) */}
+
+                {/* Ratings */}
                 <div className="flex items-center gap-3 mt-2">
                   <div className="flex items-center justify-center w-12 h-12 bg-slate-900 text-white font-bold text-lg rounded-lg">
                     {Number(company.overall_rating || 0).toFixed(1)}
@@ -142,25 +149,28 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <p className="text-sm text-slate-500 font-medium mt-0.5">{reviewCount} verified reviews</p>
                   </div>
                 </div>
+
               </div>
             </div>
-            {/* Button Column */}
+
+            {/* Write Review Button Column */}
             <div className="flex flex-col gap-3 w-full md:w-auto">
               <WriteReviewButton
                 businessId={company.id}
                 businessName={company.name}
+                hasReviewed={hasReviewed}
               />
             </div>
           </div>
         </div>
       </div>
-      {/* CONTENT GRID */}
-      <div className="max-w-7xl mx-auto px-6 py-3 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
 
+      {/* CONTENT GRID */}
+      <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           {/* LEFT COL: Reviews Stream */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="flex items-center justify-between pb-6 border-b border-slate-200">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h2 className="text-2xl font-bold text-slate-900">Reviews</h2>
             </div>
 
@@ -168,16 +178,15 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               {reviewList.length > 0 ? reviewList.map((review: any) => (
                 <div key={review.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
-                    {/* ... inside map((review) => ... */}
-
                     <div className="flex items-center gap-3">
-                      {/* AVATAR CIRCLE */}
+
+                      {/* AVATAR: HANDLES GHOST OR INITIALS */}
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-normal ${review.is_anonymous
-                          ? "bg-slate-100 text-slate-400" // Ghost Style
-                          : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-600" // Normal Style
+                          ? "bg-slate-100 text-slate-800" // Ghost Style
+                          : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-800" // Normal Style
                         }`}>
                         {review.is_anonymous ? (
-                          <Ghost className="w-6 h-6" /> // 
+                          <Ghost className="w-5 h-5" />
                         ) : (
                           review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"
                         )}
@@ -196,28 +205,39 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                         </div>
                       </div>
                     </div>
-                    {/* Reuse StarRating Component */}
+
                     <StarRating rating={review.rating} />
                   </div>
-
                   <p className="text-slate-600 leading-relaxed text-sm md:text-base">
-                    "{review.content}"
+                    {review.content}
                   </p>
 
                   <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {review.verification_type === 'gold' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
-                          Blockchain Verified
-                        </span>
+                        <div className="group relative flex items-center">
+                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-yellow-100 text-yellow-700 text-xs font-bold border border-yellow-200">
+                            Zero-Knowledge Verified
+                          </span>
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 px-3 py-2 bg-slate-900 text-white text-[12px] leading-tight text-center rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
+                            Cryptographically proven purchase authenticity that keeps your identity and data completely private.
+                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
+                          </div>
+                        </div>
                       )}
+
                       {review.verification_type === 'silver' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200">
-                          Verified Customer
-                        </span>
-                      )}
-                      {review.verification_type === 'none' && (
-                        <span className="text-xs text-slate-400 italic">Unverified</span>
+                        <div className="group relative flex items-center">
+                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200">
+                            Receipt Validated with AI
+                          </span>
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 px-3 py-2 bg-slate-900 text-white text-[12px] leading-tight text-center rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
+                            Purchase verified by analyzing an uploaded invoice or receipt using artificial intelligence.
+                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
+                          </div>
+                        </div>
                       )}
                     </div>
                     {review.blockchain_hash && (
@@ -238,8 +258,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           {/* RIGHT COL: Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
-              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">About the company</h3>
-              <p className="text-slate-600 text-sm leading-relaxed mb-6">
+              <h3 className="text-normal font-bold text-slate-400 uppercase tracking-wider mb-4">About the company</h3>
+              <p className="text-slate-600 text-normal leading-relaxed mb-6">
                 {company.description || "No description available."}
               </p>
               <div className="mt-6 pt-6 border-t border-slate-100">
