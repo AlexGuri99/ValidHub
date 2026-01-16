@@ -7,7 +7,7 @@ import AuthModal from './AuthModal';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
 import Image from 'next/image';
-import { Star, Settings, LogOut } from "lucide-react";
+import { Star, Settings, LogOut, Bell } from "lucide-react";
 
 interface HeaderProps {
     activeTab?: string; // Made optional as we use URL now
@@ -56,7 +56,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
     // 4. Logic to determine if a tab is active based on URL
     const isTabActive = (href: string) => {
-        if (href === '#') return false; 
+        if (href === '#') return false;
         if (href === '/') return pathname === '/'; // Only active on exact home match
         return pathname?.startsWith(href); // Active for sub-pages (e.g. /business/dashboard)
     };
@@ -85,16 +85,15 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                     <nav className="hidden md:flex items-center space-x-1 absolute left-1/2 transform -translate-x-1/2">
                         {tabs.map((tab) => {
                             const active = isTabActive(tab.href);
-                            
+
                             return (
                                 <Link
                                     key={tab.name}
                                     href={tab.href}
-                                    className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${
-                                        active
+                                    className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${active
                                             ? "bg-white text-black shadow-md"
                                             : "text-gray-300 hover:text-white hover:bg-white/10"
-                                    }`}
+                                        }`}
                                 >
                                     {tab.name}
                                 </Link>
@@ -125,7 +124,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                     {/* Dropdown Menu */}
                                     {isMenuOpen && (
                                         <div className="absolute right-0 mt-2 w-48 bg-slate-900 border border-white/10 rounded-xl shadow-2xl py-2 animate-in fade-in slide-in-from-top-2 overflow-hidden z-50">
-                                            
+
                                             {/* User Info Header */}
                                             <div className="px-4 py-2 border-b border-white/10 mb-2">
                                                 <p className="text-xs text-slate-400 uppercase tracking-wider font-bold mb-0.5">Signed in as</p>
@@ -133,16 +132,24 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                             </div>
 
                                             {/* Menu Items with Icons */}
-                                            <Link 
-                                                href="/reviews" 
+                                            <Link
+                                                href="/reviews"
                                                 className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                                             >
                                                 <Star className="w-4 h-4" />
                                                 My reviews
                                             </Link>
 
-                                            <Link 
-                                                href="/settings" 
+                                            <Link
+                                                href="/notifications"
+                                                className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                                            >
+                                                <Bell className="w-4 h-4" />
+                                                Notifications
+                                            </Link>
+
+                                            <Link
+                                                href="/settings"
                                                 className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
                                             >
                                                 <Settings className="w-4 h-4" />
@@ -165,13 +172,13 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                         ) : (
                             // --- LOGGED OUT STATE ---
                             <div className="flex items-center space-x-4">
-                                <button 
+                                <button
                                     onClick={() => openAuth('login')}
                                     className="px-5 py-2 text-normal font-bold text-white hover:text-blue-400 transition-all"
                                 >
                                     Log in
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => openAuth('register')}
                                     className="px-5 py-2 text-normal font-bold text-white bg-blue-600 border border-blue-500/50 rounded-xl shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-all active:scale-95"
                                 >
@@ -182,10 +189,10 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                     </div>
                 </div>
             </header>
-            <AuthModal 
-                isOpen={isAuthOpen} 
-                onClose={() => setIsAuthOpen(false)} 
-                initialMode={authMode} 
+            <AuthModal
+                isOpen={isAuthOpen}
+                onClose={() => setIsAuthOpen(false)}
+                initialMode={authMode}
             />
         </>
     );
