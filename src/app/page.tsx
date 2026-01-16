@@ -4,6 +4,7 @@ import { useState } from "react";
 import Header from "@/components/Header";
 import { Afacad_Flux } from "next/font/google";
 import CompanySearch from "@/components/CompanySearch";
+import { ShieldCheck, Eye, Lock } from "lucide-react";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -35,7 +36,7 @@ export default function Home() {
             </h1>
 
             <p className="max-w-xl text-slate-600 text-xl md:text-2xl leading-relaxed mb-10">
-              Stop legacy platforms from manipulating your reputation.
+              Tired of fake 5-star bots? So are we. Welcome to the era of <i>Verified Reputations</i>.
               <span className="block font-medium leading-loose">
                 {/* No bias: Green Underline */}
                 <span className="decoration-emerald-300 underline decoration-4 underline-offset-4 mr-2">No bias.</span>
@@ -71,6 +72,54 @@ export default function Home() {
                 </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* --- NEW SECTION: WHY VALIDHUB? --- */}
+      <div className="w-full bg-white border-t border-slate-100 py-20">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8">
+            
+            <div className="text-center max-w-2xl mx-auto mb-16">
+                <h2 className="text-3xl font-bold text-slate-900 mb-4">Truth can't be deleted.</h2>
+                <p className="text-lg text-slate-600">
+                    We use blockchain to ensure no brand, billionaire, or bot can ever silence your experience.
+                </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                {/* Feature 1 */}
+                <div className="flex flex-col items-start">
+                    <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 mb-6">
+                        <ShieldCheck className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-3">Censorship Resistant</h3>
+                    <p className="text-slate-600 leading-relaxed">
+                        If you wrote it, it stays. Legacy platforms let brands pay to hide negative feedback. ValidHub is immutable, your voice is etched in code, not controlled by a moderator.
+                    </p>
+                </div>
+
+                {/* Feature 2 */}
+                <div className="flex flex-col items-start">
+                    <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
+                        <Lock className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-3">Zero-Knowledge Privacy</h3>
+                    <p className="text-slate-600 leading-relaxed">
+                        Prove you bought it without revealing who you are. We verify your receipt using Zero-Knowledge Proofs, so you can speak freely without fear of retaliation.
+                    </p>
+                </div>
+
+                {/* Feature 3 */}
+                <div className="flex flex-col items-start">
+                    <div className="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 mb-6">
+                        <Eye className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-3">Total Transparency</h3>
+                    <p className="text-slate-600 leading-relaxed">
+                        Stop guessing if a review is real. Every review on ValidHub is backed by mathematical proof of purchase. No bots, no paid shills, just verified human experiences.
+                    </p>
+                </div>
+            </div>
         </div>
       </div>
     </main>
