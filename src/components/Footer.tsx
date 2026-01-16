@@ -48,8 +48,8 @@ export default function Footer() {
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Business</h4>
             <Link href="/business" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Join Business</Link>
-            <Link href="/pricing" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Plans & Pricing</Link>
-            <Link href="/compare" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Why We Are Better</Link>
+            <Link href="/business/pricing" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Plans & Pricing</Link>
+            <Link href="/business/compare" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Why We Are Better</Link>
           </div>
 
           {/* Column 3: Legal */}
