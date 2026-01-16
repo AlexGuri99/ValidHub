@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { Afacad_Flux } from "next/font/google";
 import CompanySearch from "@/components/CompanySearch";
 import { ShieldCheck, Eye, Lock } from "lucide-react";
@@ -52,24 +53,24 @@ export default function Home() {
           <div className="flex justify-center lg:justify-end w-full">
             {/* 1. Main Wrapper */}
             <div className="w-full max-w-md relative">
-                {/* 2. Background Card Layer*/}
-                <div className="absolute inset-0 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-0">
-                    {/* Decorative Top Line (ValidHub Blue) */}
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-500"></div>
-                    
-                    {/* Internal Glow */}
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-blue-500/10 blur-[50px]"></div>
-                </div>
-                {/* 3. Content Layer*/}
-                <div className="relative z-10 p-8">
-                    <label className="block text-lg font-semibold text-slate-900 mb-2">
-                        Search for a company
-                    </label>
-                    <p className="text-sm text-slate-500 mb-6">
-                        Search for a business or write a verified review.
-                    </p>
-                    <CompanySearch />
-                </div>
+              {/* 2. Background Card Layer*/}
+              <div className="absolute inset-0 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-0">
+                {/* Decorative Top Line (ValidHub Blue) */}
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-500"></div>
+
+                {/* Internal Glow */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-blue-500/10 blur-[50px]"></div>
+              </div>
+              {/* 3. Content Layer*/}
+              <div className="relative z-10 p-8">
+                <label className="block text-lg font-semibold text-slate-900 mb-2">
+                  Search for a company
+                </label>
+                <p className="text-sm text-slate-500 mb-6">
+                  Search for a business or write a verified review.
+                </p>
+                <CompanySearch />
+              </div>
             </div>
           </div>
         </div>
@@ -78,50 +79,54 @@ export default function Home() {
       {/* --- NEW SECTION: WHY VALIDHUB? --- */}
       <div className="w-full bg-white border-t border-slate-100 py-20">
         <div className="max-w-7xl mx-auto px-6 sm:px-8">
-            
-            <div className="text-center max-w-2xl mx-auto mb-16">
-                <h2 className="text-3xl font-bold text-slate-900 mb-4">Truth can't be deleted.</h2>
-                <p className="text-lg text-slate-600">
-                    We use blockchain to ensure no brand, billionaire, or bot can ever silence your experience.
-                </p>
+
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">Truth can't be deleted.</h2>
+            <p className="text-lg text-slate-600">
+              We use blockchain to ensure no brand, billionaire, or bot can ever silence your experience.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {/* Feature 1 */}
+            <div className="flex flex-col items-start">
+              <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 mb-6">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Censorship Resistant</h3>
+              <p className="text-slate-600 leading-relaxed">
+                If you wrote it, it stays. Legacy platforms let brands pay to hide negative feedback. ValidHub is immutable, your voice is etched in code, not controlled by a moderator.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-                {/* Feature 1 */}
-                <div className="flex flex-col items-start">
-                    <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 mb-6">
-                        <ShieldCheck className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-3">Censorship Resistant</h3>
-                    <p className="text-slate-600 leading-relaxed">
-                        If you wrote it, it stays. Legacy platforms let brands pay to hide negative feedback. ValidHub is immutable, your voice is etched in code, not controlled by a moderator.
-                    </p>
-                </div>
-
-                {/* Feature 2 */}
-                <div className="flex flex-col items-start">
-                    <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
-                        <Lock className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-3">Zero-Knowledge Privacy</h3>
-                    <p className="text-slate-600 leading-relaxed">
-                        Prove you bought it without revealing who you are. We verify your receipt using Zero-Knowledge Proofs, so you can speak freely without fear of retaliation.
-                    </p>
-                </div>
-
-                {/* Feature 3 */}
-                <div className="flex flex-col items-start">
-                    <div className="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 mb-6">
-                        <Eye className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-3">Total Transparency</h3>
-                    <p className="text-slate-600 leading-relaxed">
-                        Stop guessing if a review is real. Every review on ValidHub is backed by mathematical proof of purchase. No bots, no paid shills, just verified human experiences.
-                    </p>
-                </div>
+            {/* Feature 2 */}
+            <div className="flex flex-col items-start">
+              <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 mb-6">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Zero-Knowledge Privacy</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Prove you bought it without revealing who you are. We verify your receipt using Zero-Knowledge Proofs, so you can speak freely without fear of retaliation.
+              </p>
             </div>
+
+            {/* Feature 3 */}
+            <div className="flex flex-col items-start">
+              <div className="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 mb-6">
+                <Eye className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">Total Transparency</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Stop guessing if a review is real. Every review on ValidHub is backed by mathematical proof of purchase. No bots, no paid shills, just verified human experiences.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* 2. Add Footer Here */}
+      <Footer />
+
     </main>
   );
 }

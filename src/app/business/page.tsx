@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import BusinessHeader from "@/components/BusinessHeader";
 import BusinessDashboard from "@/components/BusinessDashboard";
+import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
 import { Afacad_Flux } from "next/font/google";
 import { checkDomainStatus } from "./actions";
@@ -282,6 +283,10 @@ export default function BusinessHome() {
                             </div>
                         </div>
                     </div>
+
+                    {/* 2. Add Footer Here */}
+                    <Footer />
+
                 </>
             )}
             {/* --- CONDITIONAL RENDERING END --- */}
