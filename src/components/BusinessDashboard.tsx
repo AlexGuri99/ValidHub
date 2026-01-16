@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import ClaimBusinessModal from "./ClaimBusinessModal";
+import SeatsSettings from "./dashboard/SeatsSettings";
 import {
   LayoutDashboard,
   BarChart3,
@@ -338,15 +339,15 @@ export default function BusinessDashboard() {
               <span className="text-3xl font-bold text-slate-300">{business?.name.charAt(0)}</span>
             )}
           </div>
-
+ 
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h2 className="text-2xl font-bold text-slate-900">{business?.name}</h2>
               <span className={`px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider rounded-full border ${business?.plan_tier === 'advanced'
-                  ? 'bg-yellow-50 text-yellow-700 border-yellow-200'  // Advanced: Violet
-                  : business?.plan_tier === 'pro'
-                    ? 'bg-purple-50 text-indigo-700 border-purple-200'  // Pro: Indigo
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200' // Free: Emerald
+                ? 'bg-yellow-50 text-yellow-700 border-yellow-200'  // Advanced: Violet
+                : business?.plan_tier === 'pro'
+                  ? 'bg-purple-50 text-indigo-700 border-purple-200'  // Pro: Indigo
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200' // Free: Emerald
                 }`}>
                 {business?.plan_tier} Plan
               </span>
@@ -390,9 +391,9 @@ export default function BusinessDashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+        <div className="bg-white border border-blue-200 p-6 rounded-2xl shadow-sm bg-gradient-to-br from-blue-50/50 to-white">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-slate-100 text-slate-600 rounded-lg">
+            <div className="p-2 bg-blue-100 text-blue-700 rounded-lg border border-blue-200">
               <Activity className="w-5 h-5" />
             </div>
             <span className="text-sm font-bold text-slate-500">Total Reviews</span>
@@ -467,6 +468,10 @@ export default function BusinessDashboard() {
       return renderAnalytics();
     }
 
+    if (activeTab === "Settings") {
+      return <SeatsSettings businessId={business.id} planTier={business.plan_tier} />;
+    }
+
     return (
       <div className="p-12 text-center border-2 border-dashed border-slate-100 rounded-xl bg-slate-50">
         <p className="text-slate-400 font-medium">Content for {activeTab} goes here...</p>
@@ -495,8 +500,8 @@ export default function BusinessDashboard() {
                     key={item.name}
                     onClick={() => setActiveTab(item.name)}
                     className={`w-full flex items-center gap-3 px-4 py-3 text-normal font-bold rounded-xl transition-all ${isActive
-                        ? "bg-indigo-50 text-indigo-600"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-indigo-50 text-indigo-600"
+                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                       }`}
                   >
                     <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
