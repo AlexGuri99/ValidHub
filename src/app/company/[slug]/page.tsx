@@ -83,9 +83,12 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const { data: reviews } = await supabase
     .from("reviews")
     .select(`
-        *, 
-        profiles (username) 
-    `)
+    *, 
+    profiles (
+        username,
+        reviews (id) 
+    ) 
+`)
     .eq("business_id", company.id)
     .order("created_at", { ascending: false });
 
@@ -174,8 +177,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <div className="flex items-center gap-3">
                       {/* AVATAR: HANDLES GHOST OR INITIALS */}
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-normal ${review.is_anonymous
-                          ? "bg-slate-100 text-slate-800" // Ghost Style
-                          : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-800" // Normal Style
+                        ? "bg-slate-100 text-slate-800" // Ghost Style
+                        : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-800" // Normal Style
                         }`}>
                         {review.is_anonymous ? (
                           <Ghost className="w-5 h-5" />
@@ -185,13 +188,25 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                       </div>
                       {/* NAME & DATE */}
                       <div>
-                        <h4 className="font-bold text-slate-900 text-normal">
-                          {review.is_anonymous
-                            ? "Anonymous Reviewer"
-                            : (review.profiles?.username || "Anonymous User")
-                          }
-                        </h4>
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                        {/* 1. Wrap Name + Badge in a flex container so they sit side-by-side */}
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-slate-900 text-normal">
+                            {review.is_anonymous
+                              ? "Anonymous Reviewer"
+                              : (review.profiles?.username || "Anonymous User")
+                            }
+                          </h4>
+                          {/* 2. Add the Badge here */}
+                          <span className="flex items-center gap-1 text-[12px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200" title="Total reviews by this user">
+                            <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            {/* Ensure you defined 'userTotalReviews' above in the map function */}
+                            {review.profiles?.reviews?.length || 0} reviews
+                          </span>
+                        </div>
+                        {/* Date remains below */}
+                        <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
                           <span>{new Date(review.created_at).toLocaleDateString()}</span>
                         </div>
                       </div>

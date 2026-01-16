@@ -128,20 +128,16 @@ export default function BusinessHome() {
                     No credit card required
                 </p>
               </div>
-
               {/* RIGHT: "Claim Profile" Card */}
               <div className="flex justify-center lg:justify-end w-full">
                 <div className="w-full max-w-md bg-white border border-slate-200 p-8 rounded-2xl shadow-xl relative overflow-hidden transition-all duration-300">
-                  
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500"></div>
-
                   <h3 className="text-xl font-bold text-slate-900 mb-2">
                     Is your business listed?
                   </h3>
                   <p className="text-sm text-slate-500 mb-6">
                     Check your current reputation score or claim your verified page.
                   </p>
-
                   <div className="space-y-4">
                     <div>
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Business domain</label>
@@ -157,7 +153,6 @@ export default function BusinessHome() {
                             className="w-full mt-1 bg-slate-50 border border-slate-300 text-slate-900 px-4 py-3 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
                         />
                     </div>
-                    
                     {checkStatus === 'claimed' && (
                         <div className="p-3 bg-red-50 border border-red-100 rounded-lg animate-in fade-in slide-in-from-top-1">
                             <div className="flex gap-2">
