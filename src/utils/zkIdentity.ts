@@ -1,11 +1,14 @@
 import PostalMime from 'postal-mime';
 import SHA256 from 'crypto-js/sha256';
 
-// NOTE: In production, the PLATFORM_SALT should be kept as secret as possible.
-// For a pure client-side check, we sometimes have to expose a public salt 
-// or use a commitment scheme (Semaphore) to hide it completely.
-// For this MVP, we use a public constant.
 const PLATFORM_SALT = "VALIDHUB_PUBLIC_SALT_V1"; 
+
+export interface VerificationConfig {
+  expectedDomain: string | null;     
+  stripeId?: string | null;          
+  paypalEmail?: string | null;       
+  receiptIdentifier?: string | null; 
+}
 
 interface IdentityCheckResult {
   isValid: boolean;
@@ -17,34 +20,30 @@ interface IdentityCheckResult {
 export async function processEmailVerification(
   file: File, 
   currentUserEmail: string, 
-  businessId: string
+  businessId: string,
+  config: VerificationConfig
 ): Promise<IdentityCheckResult> {
   try {
     const parser = new PostalMime();
     const emailContent = await parser.parse(file);
 
-    // --- FIX STARTS HERE ---
-    // Safely access the first recipient
-    const recipient = emailContent.to && emailContent.to[0];
+    // --- 1. CONFIG CHECK ---
+    if (!config.expectedDomain) {
+        return { isValid: false, error: "Configuration Error: This business has not set a valid receipt sender domain." };
+    }
 
-    // Check if recipient or address exists
+    // --- 2. IDENTITY CHECK ---
+    const recipient = emailContent.to && emailContent.to[0];
     if (!recipient || !recipient.address) {
       return { isValid: false, error: "Could not find 'To' address in email file." };
     }
 
-    // Now TypeScript knows 'recipient.address' is defined
-    const extractedEmail = recipient.address.toLowerCase().trim();
-    // --- FIX ENDS HERE ---
-
+    const extractedRecipientEmail = recipient.address.toLowerCase().trim();
     const userEmail = currentUserEmail.toLowerCase().trim();
 
-    // Generate ReviewerID from Extracted Email
-    const extractedReviewerID = SHA256(extractedEmail + PLATFORM_SALT).toString();
-    
-    // Generate ReviewerID from Logged-in User
+    const extractedReviewerID = SHA256(extractedRecipientEmail + PLATFORM_SALT).toString();
     const userReviewerID = SHA256(userEmail + PLATFORM_SALT).toString();
 
-    // Verify Match
     if (extractedReviewerID !== userReviewerID) {
       return { 
         isValid: false, 
@@ -52,13 +51,68 @@ export async function processEmailVerification(
       };
     }
 
-    // Generate Nullifier
+    // --- 3. ORIGIN CHECK (The Fix) ---
+    const sender = emailContent.from;
+    if (!sender || !sender.address) {
+        return { isValid: false, error: "Could not find 'From' address in email file." };
+    }
+
+    const senderAddress = sender.address.toLowerCase();
+    const senderDomain = senderAddress.split('@')[1]; // e.g. "invoice+statements@openrouter.ai" -> "openrouter.ai"
+    
+    // FIX: Clean the config domain. 
+    // If config is "invoice+statements@openrouter.ai", this grabs "openrouter.ai"
+    let cleanExpectedDomain = config.expectedDomain.toLowerCase().trim();
+    
+    // 1. Remove protocol/www
+    cleanExpectedDomain = cleanExpectedDomain.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+
+    // 2. Remove "user@" if the user accidentally entered a full email
+    if (cleanExpectedDomain.includes('@')) {
+        cleanExpectedDomain = cleanExpectedDomain.split('@')[1];
+    }
+
+    // Allow exact match OR subdomain (e.g. support.digitalocean.com matches digitalocean.com)
+    const isDomainMatch = senderDomain === cleanExpectedDomain || senderDomain.endsWith(`.${cleanExpectedDomain}`);
+
+    if (!isDomainMatch) {
+        return { 
+            isValid: false, 
+            error: `Origin Mismatch: Receipt came from '${senderDomain}', but we expected '${cleanExpectedDomain}'.` 
+        };
+    }
+
+    // --- 4. IDENTIFIER CHECK ---
+    const bodyText = (emailContent.text || emailContent.html || "").toLowerCase();
+
+    // A. Stripe Check
+    if (cleanExpectedDomain.includes("stripe.com") && config.stripeId) {
+        if (!bodyText.includes(config.stripeId.toLowerCase())) {
+            return { isValid: false, error: "Valid Stripe receipt, but not for this specific business (Merchant ID mismatch)." };
+        }
+    }
+
+    // B. PayPal Check
+    if (cleanExpectedDomain.includes("paypal.com") && config.paypalEmail) {
+        if (!bodyText.includes(config.paypalEmail.toLowerCase())) {
+            return { isValid: false, error: "Valid PayPal receipt, but not for this specific business (PayPal Email mismatch)." };
+        }
+    }
+
+    // C. Custom Identifier Check (For OpenRouter, DigitalOcean, etc.)
+    if (config.receiptIdentifier) {
+        if (!bodyText.includes(config.receiptIdentifier.toLowerCase())) {
+             return { isValid: false, error: `Receipt valid, but missing required identifier: "${config.receiptIdentifier}"` };
+        }
+    }
+
+    // --- 5. SUCCESS ---
     const nullifier = SHA256(extractedReviewerID + businessId).toString();
 
     return {
       isValid: true,
       nullifier: nullifier,
-      extractedEmail: extractedEmail
+      extractedEmail: extractedRecipientEmail
     };
 
   } catch (err) {

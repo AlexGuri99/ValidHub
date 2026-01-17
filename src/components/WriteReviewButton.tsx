@@ -1,19 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import WriteReviewModal from "./WriteReviewModal";
+import WriteReviewModal, { BusinessData } from "./WriteReviewModal"; // Import BusinessData type
 import AuthModal from "./AuthModal";
 import { createClient } from "@/utils/supabase/client";
 
 interface WriteReviewButtonProps {
-  businessId: string;
-  businessName: string;
-  hasReviewed: boolean; // Accepts flag
+  business: BusinessData; // <--- CHANGED: Accepts full business object
+  hasReviewed: boolean;
 }
 
 export default function WriteReviewButton({ 
-  businessId, 
-  businessName, 
+  business, 
   hasReviewed 
 }: WriteReviewButtonProps) {
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -65,8 +63,7 @@ export default function WriteReviewButton({
       <WriteReviewModal
         isOpen={isReviewOpen}
         onClose={() => setIsReviewOpen(false)}
-        businessId={businessId}
-        businessName={businessName}
+        business={business} // <--- PASS FULL OBJECT
       />
       
       <AuthModal 

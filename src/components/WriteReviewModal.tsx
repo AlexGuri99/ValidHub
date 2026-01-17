@@ -6,14 +6,25 @@ import { processEmailVerification } from "@/utils/zkIdentity";
 import { checkReceiptStatus } from "@/app/actions/checkReceipt";
 import { createClient } from "@/utils/supabase/client";
 
+// 1. Define the Shape of the Business Object
+export interface BusinessData {
+  id: string;
+  name: string;
+  domain: string;
+  // Verification Config Fields
+  receipt_sender_domain: string | null;
+  stripe_merchant_id: string | null;
+  paypal_merchant_email: string | null;
+  receipt_identifier_string: string | null;
+}
+
 interface WriteReviewModalProps {
     isOpen: boolean;
     onClose: () => void;
-    businessId: string;
-    businessName: string;
+    business: BusinessData; // <--- CHANGED: Accepts full object
 }
 
-export default function WriteReviewModal({ isOpen, onClose, businessId, businessName }: WriteReviewModalProps) {
+export default function WriteReviewModal({ isOpen, onClose, business }: WriteReviewModalProps) {
     // Review Content State
     const [rating, setRating] = useState(0);
     const [hoverRating, setHoverRating] = useState(0);
@@ -53,39 +64,60 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
         if (verificationType === 'gold' && file) {
             setIsLoading(true); // Show loading state while processing
 
-            // 1. Run the Client-Side Identity Match Logic
-            const result = await processEmailVerification(file, currentUserEmail, businessId);
+            // --- NEW: Construct the Verification Config ---
+            // This tells the verifier what to look for based on the business's settings
+            const config = {
+                // Fallback: If receipt_sender_domain is null (old businesses), use the main domain
+                expectedDomain: business.receipt_sender_domain || business.domain, 
+                stripeId: business.stripe_merchant_id,
+                paypalEmail: business.paypal_merchant_email,
+                receiptIdentifier: business.receipt_identifier_string
+            };
 
-            if (!result.isValid || !result.nullifier) {
-                setError(result.error || "Verification failed");
-                setVerificationFile(null); // Clear invalid file
-                setIsLoading(false);
-                return;
-            }
+            // 1. Run the Client-Side Identity & Origin Match Logic
+            try {
+                // Pass the new 'config' object as the 4th argument
+                const result = await processEmailVerification(
+                    file, 
+                    currentUserEmail, 
+                    business.id, 
+                    config
+                );
 
-            // 2. Run Server-Side Uniqueness Check (Instant Block)
-            const status = await checkReceiptStatus(result.nullifier);
-            if (!status.available) {
-                // BLOCK THE USER HERE
-                setError(status.error || "This receipt has already been used on another account.");
-                setVerificationFile(null); // Clear the file
-                setGeneratedNullifier(undefined);
-            } else {
+                if (!result.isValid || !result.nullifier) {
+                    throw new Error(result.error || "Verification failed");
+                }
+
+                // 2. Run Server-Side Uniqueness Check (Instant Block)
+                const status = await checkReceiptStatus(result.nullifier);
+                
+                if (!status.available) {
+                    // BLOCK THE USER HERE
+                    throw new Error(status.error || "This receipt has already been used on another account.");
+                }
+
                 // Success
                 setGeneratedNullifier(result.nullifier);
+            } catch (err: any) {
+                console.error(err);
+                setError(err.message || "Verification failed");
+                setVerificationFile(null); // Clear invalid file
+                setGeneratedNullifier(undefined);
+            } finally {
+                setIsLoading(false);
             }
-            setIsLoading(false);
         }
     };
 
     if (!isOpen) return null;
+
     // --- VALIDATION LOGIC ---
-    const isValid =
-        rating > 0 &&                                                   // 1. Rating selected
-        content.length >= 15 &&                                         // 2. Min 15 chars
-        verificationType !== null &&                                    // 3. Verification type chosen
-        verificationFile !== null &&                                    // 4. File uploaded
-        isIncentivized === true &&                                      // 5. Incentive disclosure marked
+    const isValid = 
+        rating > 0 &&                                           // 1. Rating selected
+        content.length >= 15 &&                                 // 2. Min 15 chars
+        verificationType !== null &&                            // 3. Verification type chosen
+        verificationFile !== null &&                            // 4. File uploaded
+        isIncentivized === true &&                              // 5. Incentive disclosure marked
         // If Gold, require nullifier to be generated successfully
         (verificationType === 'gold' ? !!generatedNullifier : true);
 
@@ -98,9 +130,9 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
         // Determine the final verification type to send
         const finalVerificationType = verificationType || 'none';
 
-        // UPDATE: Pass finalVerificationType as the 5th argument
+        // UPDATE: Pass business.id
         const res = await createReview(
-            businessId,
+            business.id,
             rating,
             content,
             isAnonymous,
@@ -127,13 +159,13 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <div
-                onClick={onClose}
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            <div 
+                onClick={onClose} 
+                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
             />
             <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-xl font-bold text-slate-900">Review {businessName}</h3>
+                    <h3 className="text-xl font-bold text-slate-900">Review {business.name}</h3>
                     <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
@@ -143,6 +175,7 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                         {error}
                     </div>
                 )}
+
                 {/* 1. STAR RATING */}
                 <h4 className="font-bold text-normal text-slate-900 mb-3 flex items-center gap-2">
                     Rating <span className="text-red-500">*</span>
@@ -159,8 +192,9 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                                 className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
                             >
                                 <svg
-                                    className={`w-8 h-8 transition-colors ${star <= (hoverRating || rating) ? "text-yellow-400 fill-current" : "text-slate-200 fill-current"
-                                        }`}
+                                    className={`w-8 h-8 transition-colors ${
+                                        star <= (hoverRating || rating) ? "text-yellow-400 fill-current" : "text-slate-200 fill-current"
+                                    }`}
                                     viewBox="0 0 20 20"
                                 >
                                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -202,19 +236,21 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                     <div className="flex gap-2 mb-4">
                         <button
                             onClick={() => { setVerificationType('gold'); setVerificationFile(null); setGeneratedNullifier(undefined); }}
-                            className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${verificationType === 'gold'
-                                ? 'bg-yellow-50 border-yellow-400 text-yellow-700 shadow-sm'
+                            className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${
+                                verificationType === 'gold' 
+                                ? 'bg-yellow-50 border-yellow-400 text-yellow-700 shadow-sm' 
                                 : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
-                                }`}
+                            }`}
                         >
                             Gold (ZK Email)
                         </button>
                         <button
                             onClick={() => { setVerificationType('silver'); setVerificationFile(null); setGeneratedNullifier(undefined); }}
-                            className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${verificationType === 'silver'
-                                ? 'bg-slate-100 border-slate-400 text-slate-800 shadow-sm'
+                            className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${
+                                verificationType === 'silver' 
+                                ? 'bg-slate-100 border-slate-400 text-slate-800 shadow-sm' 
                                 : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
-                                }`}
+                            }`}
                         >
                             Silver (Receipt)
                         </button>
@@ -226,8 +262,8 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             <p className="text-xs text-slate-600 mb-3 leading-relaxed">
                                 <b>Privacy First:</b> Upload a .eml file. We verify locally that the receipt was sent to <b>{currentUserEmail}</b> without uploading the file.
                             </p>
-                            <input
-                                type="file"
+                            <input 
+                                type="file" 
                                 accept=".eml"
                                 onChange={(e) => {
                                     if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
@@ -256,8 +292,8 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             </p>
                             {/* File Upload Area */}
                             <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-white transition-colors cursor-pointer relative group">
-                                <input
-                                    type="file"
+                                <input 
+                                    type="file" 
                                     accept="image/*,application/pdf"
                                     onChange={(e) => setVerificationFile(e.target.files?.[0] || null)}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
@@ -311,8 +347,8 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             <p className="text-[12px] text-slate-500">Hide your name from public view.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                                type="checkbox"
+                            <input 
+                                type="checkbox" 
                                 checked={isAnonymous}
                                 onChange={(e) => setIsAnonymous(e.target.checked)}
                                 className="sr-only peer"
@@ -330,8 +366,8 @@ export default function WriteReviewModal({ isOpen, onClose, businessId, business
                             <p className="text-[12px] text-slate-500">I confirm I have disclosed any incentives.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                                type="checkbox"
+                            <input 
+                                type="checkbox" 
                                 checked={isIncentivized}
                                 onChange={(e) => setIsIncentivized(e.target.checked)}
                                 className="sr-only peer"

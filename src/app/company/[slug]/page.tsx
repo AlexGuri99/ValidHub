@@ -154,8 +154,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             {/* Write Review Button Column */}
             <div className="flex flex-col gap-3 w-full md:w-auto">
               <WriteReviewButton
-                businessId={company.id}
-                businessName={company.name}
+                business={company}
                 hasReviewed={hasReviewed}
               />
             </div>
