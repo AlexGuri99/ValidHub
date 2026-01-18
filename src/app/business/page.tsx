@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import BusinessHeader from "@/components/BusinessHeader";
 import BusinessDashboard from "@/components/BusinessDashboard";
+import MiniComparison from "@/components/MiniComparison";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
 import { Afacad_Flux } from "next/font/google";
@@ -282,6 +283,11 @@ export default function BusinessHome() {
 
                             </div>
                         </div>
+                    </div>
+
+                    {/* 3. COMPARISON SECTION (Added Here) */}
+                    <div className="border-t border-slate-100">
+                        <MiniComparison />
                     </div>
 
                     {/* 2. Add Footer Here */}

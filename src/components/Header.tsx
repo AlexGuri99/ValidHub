@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation'; // 1. Import usePathname
+import { usePathname } from 'next/navigation';
 import AuthModal from './AuthModal';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
@@ -10,7 +10,7 @@ import Image from 'next/image';
 import { Star, Settings, LogOut, Bell } from "lucide-react";
 
 interface HeaderProps {
-    activeTab?: string; // Made optional as we use URL now
+    activeTab?: string;
     onTabChange?: (tabName: string) => void;
 }
 
@@ -49,7 +49,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
     // 3. Define real paths for the tabs
     const tabs = [
-        { name: 'Review', href: '/' }, // Links to Home
+        { name: 'Home', href: '/' },
         { name: 'Blog', href: '#' },
         { name: 'For Businesses', href: '/business' }, // Links to Business
     ];
@@ -57,8 +57,8 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
     // 4. Logic to determine if a tab is active based on URL
     const isTabActive = (href: string) => {
         if (href === '#') return false;
-        if (href === '/') return pathname === '/'; // Only active on exact home match
-        return pathname?.startsWith(href); // Active for sub-pages (e.g. /business/dashboard)
+        if (href === '/') return pathname === '/';
+        return pathname?.startsWith(href);
     };
 
     return (

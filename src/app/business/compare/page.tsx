@@ -73,7 +73,7 @@ export default function ComparisonPage() {
                             />
                             <ComparisonRow
                                 feature="Verification Method"
-                                legacy="Email Link (Phishable)"
+                                legacy="None (Weak)"
                                 validHub="Cryptographic Proof (ZK)"
                                 validHubNote="Unfakeable Math"
                                 icon={<Shield className="w-4 h-4 text-slate-400" />}
