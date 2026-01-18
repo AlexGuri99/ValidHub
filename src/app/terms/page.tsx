@@ -26,8 +26,8 @@ export default function TermsOfService() {
           
           {/* Page Header */}
           <div className="text-center mb-12 animate-in fade-in slide-in-from-top-14 duration-700">
-            <h1 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4">Terms of Service</h1>
-            <p className="text-slate-500">Last Updated: January 2026</p>
+            <h1 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4">Terms and Conditions</h1>
+            <p className="text-slate-500"><u>Last Updated:</u> January 2026</p>
             <div className="mt-4 inline-block px-4 py-2 bg-yellow-50 border border-yellow-100 rounded-full text-sm text-yellow-700 font-medium">
               Note: These terms apply to all users of ValidHub.
             </div>
@@ -37,7 +37,7 @@ export default function TermsOfService() {
           <div className="bg-white p-1 rounded-2xl shadow-sm border border-slate-200 flex mb-8">
             <button
               onClick={() => setActiveTab('consumers')}
-              className={`flex-1 py-3 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3 px-6 rounded-xl font-bold text-normal transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'consumers'
                   ? 'bg-indigo-600 text-white shadow-md'
                   : 'text-slate-500 hover:bg-slate-50'
@@ -48,7 +48,7 @@ export default function TermsOfService() {
             </button>
             <button
               onClick={() => setActiveTab('businesses')}
-              className={`flex-1 py-3 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3 px-6 rounded-xl font-bold text-normal transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'businesses'
                   ? 'bg-indigo-600 text-white shadow-md'
                   : 'text-slate-500 hover:bg-slate-50'
@@ -174,7 +174,7 @@ export default function TermsOfService() {
           {/* Contact Footer */}
           <div className="mt-12 text-center text-slate-400 text-sm">
             <p>Questions about these terms?</p>
-            <a href="mailto:legal@validhub.com" className="text-indigo-600 font-bold hover:underline">legal@validhub.com</a>
+            <a href="mailto:contact@validhub.com" className="text-indigo-600 font-bold hover:underline">contact@validhub.com</a>
           </div>
 
         </div>
