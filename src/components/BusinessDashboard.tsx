@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import ClaimBusinessModal from "./ClaimBusinessModal";
 import SeatsSettings from "./dashboard/SeatsSettings";
+import Link from "next/link";
 import {
   LayoutDashboard,
   BarChart3,
@@ -18,7 +19,8 @@ import {
   ShieldCheck,
   UserCheck,
   Activity,
-  Calendar
+  Calendar,
+  ExternalLink
 } from "lucide-react";
 // 1. Import Recharts
 import {
@@ -339,10 +341,17 @@ export default function BusinessDashboard() {
               <span className="text-3xl font-bold text-slate-300">{business?.name.charAt(0)}</span>
             )}
           </div>
- 
+
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h2 className="text-2xl font-bold text-slate-900">{business?.name}</h2>
+              <Link
+                href={`/company/${business?.domain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`}
+                className="hover:underline hover:text-indigo-600 transition-colors"
+                target="_blank"
+              >
+                <h2 className="text-2xl font-bold text-slate-900">{business?.name}</h2>
+              </Link>
+              <ExternalLink className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
               <span className={`px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider rounded-full border ${business?.plan_tier === 'advanced'
                 ? 'bg-yellow-50 text-yellow-700 border-yellow-200'  // Advanced: Violet
                 : business?.plan_tier === 'pro'

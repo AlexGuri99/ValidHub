@@ -174,7 +174,7 @@ export default function TermsOfService() {
           {/* Contact Footer */}
           <div className="mt-12 text-center text-slate-400 text-sm">
             <p>Questions about these terms?</p>
-            <a href="mailto:contact@validhub.com" className="text-indigo-600 font-bold hover:underline">contact@validhub.com</a>
+            <a href="mailto:contact@validhub.net" className="text-indigo-600 font-bold hover:underline">contact@validhub.net</a>
           </div>
 
         </div>
