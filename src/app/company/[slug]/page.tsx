@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
+import ReviewsList from "@/components/ReviewsList";
 import { BadgeCheck, Ghost, Mail, CornerDownRight } from "lucide-react";
 
 const afacad = Afacad_Flux({
@@ -145,7 +146,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   </div>
                   <div>
                     <StarRating rating={Number(company.overall_rating) || 0} />
-                    <p className="text-sm text-slate-500 font-medium mt-0.5">{reviewCount} verified reviews</p>
+                    <p className="text-sm text-slate-500 font-medium mt-0.5">
+                      {company.total_reviews_count} verified reviews
+                    </p>
                   </div>
                 </div>
 
@@ -165,112 +168,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           {/* LEFT COL: Reviews Stream */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 className="text-2xl font-bold text-slate-900">Reviews</h2>
-            </div>
-            <div className="space-y-6">
-              {reviewList.length > 0 ? reviewList.map((review: any) => (
-                <div key={review.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex items-center gap-3">
-                      {/* AVATAR: HANDLES GHOST OR INITIALS */}
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-normal ${review.is_anonymous
-                        ? "bg-slate-100 text-slate-800" // Ghost Style
-                        : "bg-gradient-to-br from-slate-200 to-slate-200 text-slate-800" // Normal Style
-                        }`}>
-                        {review.is_anonymous ? (
-                          <Ghost className="w-5 h-5" />
-                        ) : (
-                          review.profiles?.username ? review.profiles.username.charAt(0).toUpperCase() : "U"
-                        )}
-                      </div>
-                      {/* NAME & DATE */}
-                      <div>
-                        {/* 1. Wrap Name + Badge in a flex container so they sit side-by-side */}
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-slate-900 text-normal">
-                            {review.is_anonymous
-                              ? "Anonymous Reviewer"
-                              : (review.profiles?.username || "Anonymous User")
-                            }
-                          </h4>
-                          {/* 2. Add the Badge here */}
-                          <span className="flex items-center gap-1 text-[12px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200">
-                            <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                            {/* Ensure you defined 'userTotalReviews' above in the map function */}
-                            {review.profiles?.reviews?.length ??
-                              review.author_historical_review_count ??
-                              0} reviews
-                          </span>
-                        </div>
-                        {/* Date remains below */}
-                        <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                          <span>{new Date(review.created_at).toLocaleDateString()}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <StarRating rating={review.rating} />
-                  </div>
-                  <p className="text-slate-600 leading-relaxed text-sm md:text-base">
-                    {review.content}
-                  </p>
-                  {/* 👇 NEW: DISPLAY BUSINESS REPLY */}
-                  {review.reply_content && (
-                    <div className="mt-4 ml-4 md:ml-8 pl-4 border-l-2 border-indigo-100">
-                      <div className="flex items-center gap-2 mb-1">
-                        <CornerDownRight className="w-4 h-4 text-indigo-400" />
-                        <span className="text-xs font-bold text-slate-900">{company.name} replied:</span>
-                        <span className="text-xs text-slate-400">• {new Date(review.replied_at).toLocaleDateString()}</span>
-                      </div>
-                      <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg rounded-tl-none">
-                        {review.reply_content}
-                      </p>
-                    </div>
-                  )}
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {review.verification_type === 'gold' && (
-                        <div className="group relative flex items-center">
-                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-yellow-100 text-yellow-700 text-xs font-bold border border-yellow-200">
-                            Zero-Knowledge Verified
-                          </span>
-                          {/* Tooltip */}
-                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 px-3 py-2 bg-slate-900 text-white text-[12px] leading-tight text-center rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
-                            Cryptographically proven purchase authenticity that keeps your identity and data completely private.
-                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
-                          </div>
-                        </div>
-                      )}
-                      {review.verification_type === 'silver' && (
-                        <div className="group relative flex items-center">
-                          <span className="cursor-help inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200">
-                            Receipt Validated with AI
-                          </span>
-                          {/* Tooltip */}
-                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 px-3 py-2 bg-slate-900 text-white text-[12px] leading-tight text-center rounded-md shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-200 pointer-events-none z-10">
-                            Purchase verified by analyzing an uploaded invoice or receipt using AI Forensic Analysis.
-                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900"></div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    {review.blockchain_hash && (
-                      <div className="text-[10px] text-slate-300 font-mono flex items-center gap-1 cursor-pointer hover:text-blue-500 transition-colors">
-                        Tx: {review.blockchain_hash.substring(0, 8)}...
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )) : (
-                <div className="p-8 text-center bg-slate-100 rounded-2xl border border-slate-200 border-dashed">
-                  <p className="text-slate-500">No reviews yet. Be the first to review {company.name}!</p>
-                </div>
-              )}
-            </div>
-          </div>
+          <ReviewsList reviews={reviewList} companyName={company.name} />
           {/* RIGHT COL: Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">

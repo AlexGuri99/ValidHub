@@ -9,6 +9,18 @@ interface Props {
     businessId: string;
 }
 
+// Helper: Consistent Date Formatter
+const formatDate = (dateString: string) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  // Use UTC to ensure consistency across server/client timezones
+  const day = date.getUTCDate();
+  const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const year = date.getUTCFullYear();
+  
+  return `${day}-${month}-${year}`;
+};
+
 export default function ReviewsManager({ businessId }: Props) {
     const [reviews, setReviews] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -57,7 +69,7 @@ export default function ReviewsManager({ businessId }: Props) {
     if (loading) return <div className="p-8 text-center text-slate-400">Loading reviews...</div>;
 
     return (
-        <div className="max-full space-y-6 animate-in fade-in zoom-in-95 duration-300">
+        <div className="w-full space-y-6 animate-in fade-in zoom-in-95 duration-300">
             <div className="mb-6">
                 <h2 className="text-xl font-bold text-slate-900 mb-2">Manage Reviews</h2>
                 <p className="text-slate-500">Respond to your customers to build trust.</p>
@@ -84,7 +96,7 @@ export default function ReviewsManager({ businessId }: Props) {
                                             <span className="font-bold text-slate-900">
                                                 {review.is_anonymous ? "Anonymous User" : review.profiles?.username || "User"}
                                             </span>
-                                            {/* Verification Badge (Optional reuse) */}
+                                            {/* Verification Badge */}
                                             {review.verification_type === 'gold' && (
                                                 <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded border border-yellow-200 font-bold">Gold</span>
                                             )}
@@ -95,8 +107,9 @@ export default function ReviewsManager({ businessId }: Props) {
                                                     <Star key={i} className={`w-3 h-3 ${i < review.rating ? "fill-current" : "text-slate-200"}`} />
                                                 ))}
                                             </div>
+                                            {/* FIX 1: Creation Date */}
                                             <span className="text-xs text-slate-400 ml-2">
-                                                {new Date(review.created_at).toLocaleDateString()}
+                                                {formatDate(review.created_at)}
                                             </span>
                                         </div>
                                     </div>
@@ -117,11 +130,12 @@ export default function ReviewsManager({ businessId }: Props) {
                                         <div className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-bold rounded uppercase tracking-wider">
                                             Your Reply
                                         </div>
+                                        {/* FIX 2: Reply Date */}
                                         <span className="text-xs text-slate-400">
-                                            {new Date(review.replied_at).toLocaleDateString()}
+                                            {formatDate(review.replied_at)}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-slate-600">
+                                    <p className="text-sm text-slate-600 break-words whitespace-pre-wrap">
                                         {review.reply_content}
                                     </p>
                                 </div>
