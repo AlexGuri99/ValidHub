@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
-import { BadgeCheck, Ghost, Mail } from "lucide-react";
+import { BadgeCheck, Ghost, Mail, CornerDownRight } from "lucide-react";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -217,6 +217,19 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <p className="text-slate-600 leading-relaxed text-sm md:text-base">
                     {review.content}
                   </p>
+                  {/* 👇 NEW: DISPLAY BUSINESS REPLY */}
+                  {review.reply_content && (
+                    <div className="mt-4 ml-4 md:ml-8 pl-4 border-l-2 border-indigo-100">
+                      <div className="flex items-center gap-2 mb-1">
+                        <CornerDownRight className="w-4 h-4 text-indigo-400" />
+                        <span className="text-xs font-bold text-slate-900">{company.name} replied:</span>
+                        <span className="text-xs text-slate-400">• {new Date(review.replied_at).toLocaleDateString()}</span>
+                      </div>
+                      <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg rounded-tl-none">
+                        {review.reply_content}
+                      </p>
+                    </div>
+                  )}
                   <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {review.verification_type === 'gold' && (

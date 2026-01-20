@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import ClaimBusinessModal from "./ClaimBusinessModal";
 import SeatsSettings from "./dashboard/SeatsSettings";
+import ReviewsManager from "./dashboard/ReviewsManager";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -20,9 +21,9 @@ import {
   UserCheck,
   Activity,
   Calendar,
-  ExternalLink
+  ExternalLink,
+  MessageSquare
 } from "lucide-react";
-// 1. Import Recharts
 import {
   XAxis,
   YAxis,
@@ -431,6 +432,12 @@ export default function BusinessDashboard() {
           <div className="text-3xl font-black text-slate-900">{business?.silver_reviews_count}</div>
           <p className="text-xs text-slate-400 mt-1 font-medium">AI Document Analysis</p>
         </div>
+      </div>
+      {/* 3. REVIEWS MANAGER (Embedded Here) */}
+      <div className="pt-4 border-t border-slate-100">
+         {/* We can hide the internal header of ReviewsManager or let it be. 
+             Since ReviewsManager has its own header, we just drop it in. */}
+         <ReviewsManager businessId={business!.id} />
       </div>
     </div>
   );
