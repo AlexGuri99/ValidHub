@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
-import { BadgeCheck, Ghost } from "lucide-react";
+import { BadgeCheck, Ghost, Mail } from "lucide-react";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -265,6 +265,18 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               <p className="text-slate-600 text-normal leading-relaxed mb-6">
                 {company.description || "No description available."}
               </p>
+              {company.contact_email && (
+                <div className="mb-6 pb-6 border-b border-slate-100">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Contact Info</h4>
+                  <a
+                    href={`mailto:${company.contact_email}`}
+                    className="flex items-center gap-2 text-indigo-600 font-medium hover:underline text-sm"
+                  >
+                    <Mail className="w-4 h-4" />
+                    {company.contact_email}
+                  </a>
+                </div>
+              )}
               <div className="mt-6 pt-6 border-t border-slate-100">
                 <a href={`https://${company.domain}`} target="_blank" className="block w-full text-center py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
                   Visit Website

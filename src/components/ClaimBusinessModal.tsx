@@ -20,6 +20,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     const [domain, setDomain] = useState("");
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
+    const [contactEmail, setContactEmail] = useState("");
 
     // Verification Details
     const [activeMethods, setActiveMethods] = useState<string[]>([]);
@@ -166,6 +167,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                     name,
                     domain,
                     description,
+                    contact_email: contactEmail,
                     plan_tier: 'free',
                     created_by: user.id,
                     receipt_sender_domain: primaryReceiptDomain,
@@ -236,6 +238,16 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Business Name</label>
                             <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Public Contact Email</label>
+                            <input
+                                type="email"
+                                value={contactEmail}
+                                onChange={(e) => setContactEmail(e.target.value)}
+                                placeholder="support@company.com"
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500"
+                            />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
