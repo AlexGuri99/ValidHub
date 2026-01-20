@@ -1,50 +1,52 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// ⚠️ IMPORTANT: We use "export function middleware" to satisfy Next.js requirements
 export function middleware(request: NextRequest) {
   const url = request.nextUrl;
   
-  // Get hostname (e.g., "business.validhub.net" or "localhost:3000")
+  // Get hostname (e.g., "business.validhub.net" or "validhub.net")
   let hostname = request.headers.get("host") || "";
+  hostname = hostname.replace(":3000", ""); // Remove port for localhost
 
-  // Remove port if running locally (crucial for localhost testing)
-  hostname = hostname.replace(":3000", ""); 
+  // -----------------------------------------------------------------
+  // 1. REDIRECT: validhub.net/business -> business.validhub.net
+  // -----------------------------------------------------------------
+  if (url.pathname.startsWith("/business") && !hostname.startsWith("business.")) {
+    // Determine the new host (localhost vs production)
+    const newHost = hostname === "localhost" 
+      ? "business.localhost:3000"
+      : "business.validhub.net";
+      
+    // Strip "/business" from the path so we land on root of subdomain
+    // e.g. /business/dashboard -> business.validhub.net/dashboard
+    const newPath = url.pathname.replace(/^\/business/, "") || "/";
+    
+    return NextResponse.redirect(new URL(newPath, `http://${newHost}`)); // Use https in prod if needed
+  }
 
-  // Check if we are on the "business" subdomain
-  // Matches "business.validhub.net" or "business.localhost"
+  // -----------------------------------------------------------------
+  // 2. REWRITE: business.validhub.net -> Show content of /business folder
+  // -----------------------------------------------------------------
   if (hostname.startsWith("business.")) {
     
-    // Case 1: Visiting the root "/"
-    // We rewrite it to show the content of "/business"
+    // If root "/", show "/business"
     if (url.pathname === "/") {
         url.pathname = "/business";
         return NextResponse.rewrite(url);
     }
 
-    // Case 2: Visiting any other path (e.g., "/dashboard")
-    // We rewrite it to "/business/dashboard"
-    // We check !startsWith("/business") to prevent infinite loops if it's already rewritten
+    // If path doesn't already start with /business, rewrite it to include it
     if (!url.pathname.startsWith("/business")) {
         url.pathname = `/business${url.pathname}`;
         return NextResponse.rewrite(url);
     }
   }
 
-  // Allow all other requests to proceed as normal
   return NextResponse.next();
 }
 
-// Configure which paths the middleware runs on
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for:
-     * 1. /api/ routes
-     * 2. /_next/ (Next.js internals)
-     * 3. /_static (inside /public)
-     * 4. all root files inside /public (e.g. /favicon.ico)
-     */
     "/((?!api/|_next/|_static/|[\\w-]+\\.\\w+).*)",
   ],
 };
