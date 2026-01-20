@@ -2,6 +2,10 @@ import Link from "next/link";
 import { Twitter, Linkedin, PackageSearch } from "lucide-react";
 
 export default function Footer() {
+  // Detect environment for correct subdomain link
+  const isDev = process.env.NODE_ENV === "development";
+  const businessHost = isDev ? "http://business.localhost:3000" : "https://business.validhub.net";
+
   return (
     <footer className="w-full bg-white border-t border-slate-200 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
@@ -44,12 +48,19 @@ export default function Footer() {
             <Link href="/contact" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Contact</Link>
           </div>
 
-          {/* Column 2: Business */}
+          {/* Column 2: Business (UPDATED) */}
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Business</h4>
-            <Link href="/business" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Join Business</Link>
-            <Link href="/business/pricing" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Plans & Pricing</Link>
-            <Link href="/business/compare" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Why We Are Better</Link>
+            {/* We use <a> tags here to force a domain switch to the subdomain */}
+            <a href={businessHost} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">
+              Join Business
+            </a>
+            <a href={`${businessHost}/pricing`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">
+              Plans & Pricing
+            </a>
+            <a href={`${businessHost}/compare`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">
+              Why We Are Better
+            </a>
           </div>
 
           {/* Column 3: Legal */}

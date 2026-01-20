@@ -47,11 +47,14 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
         return user.email.split('@')[0];
     };
 
+    const isDev = process.env.NODE_ENV === "development";
+    const businessHost = isDev ? "http://business.localhost:3000" : "https://business.validhub.net";
+
     // 3. Define real paths for the tabs
     const tabs = [
         { name: 'Home', href: '/' },
         { name: 'Blog', href: '#' },
-        { name: 'For Businesses', href: '/business' }, // Links to Business
+        { name: 'For Businesses', href: businessHost },
     ];
 
     // 4. Logic to determine if a tab is active based on URL
