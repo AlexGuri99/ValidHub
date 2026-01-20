@@ -1,0 +1,130 @@
+"use server";
+
+import { createClient } from "@/utils/supabase/server";
+import { revalidatePath } from "next/cache";
+
+// 1. Transfer Ownership
+export async function transferOwnership(businessId: string, newOwnerProfileId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  // Check if current user is owner
+  const { data: currentAdmin } = await supabase
+    .from('business_admins')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id)
+    .single();
+
+  if (currentAdmin?.role !== 'owner') {
+    return { error: "Only the owner can transfer ownership." };
+  }
+
+  // 1. Demote current owner to editor
+  const { error: demoteError } = await supabase
+    .from('business_admins')
+    .update({ role: 'editor' })
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id);
+
+  if (demoteError) return { error: "Failed to update your role." };
+
+  // 2. Promote new owner
+  const { error: promoteError } = await supabase
+    .from('business_admins')
+    .update({ role: 'owner' })
+    .eq('business_id', businessId)
+    .eq('profile_id', newOwnerProfileId);
+
+  if (promoteError) {
+    // Rollback (try to make current user owner again)
+    await supabase.from('business_admins').update({ role: 'owner' }).eq('business_id', businessId).eq('profile_id', user.id);
+    return { error: "Failed to promote new owner. Changes reverted." };
+  }
+
+  revalidatePath('/business');
+  return { success: true };
+}
+
+// 2. Remove Member (Self or Other)
+export async function removeTeamMember(businessId: string, adminId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  // 1. Get the target record to verify what we are deleting
+  const { data: targetAdmin, error: fetchError } = await supabase
+    .from('business_admins')
+    .select('profile_id, role')
+    .eq('id', adminId) // Use the unique row ID
+    .eq('business_id', businessId)
+    .single();
+
+  if (fetchError || !targetAdmin) return { error: "Member not found." };
+
+  // 2. Get Current User's Role
+  const { data: currentUserAdmin } = await supabase
+    .from('business_admins')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id)
+    .single();
+
+  const isSelf = targetAdmin.profile_id === user.id;
+  const isOwner = currentUserAdmin?.role === 'owner';
+
+  // Permissions Check
+  if (!isSelf && !isOwner) {
+    return { error: "You do not have permission to remove this user." };
+  }
+
+  // Prevent Owner from leaving without transferring
+  if (isSelf && isOwner) {
+     const { count } = await supabase.from('business_admins').select('*', { count: 'exact', head: true }).eq('business_id', businessId);
+     if (count && count > 1) {
+         return { error: "Owners must transfer ownership before leaving the team." };
+     }
+  }
+
+  // Delete by Row ID (Safe for invites AND active users)
+  const { error } = await supabase
+    .from('business_admins')
+    .delete()
+    .eq('id', adminId);
+
+  if (error) return { error: error.message };
+
+  revalidatePath('/business');
+  return { success: true };
+}
+
+// 3. Delete Business
+export async function deleteBusiness(businessId: string, confirmEmail: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  if (user.email !== confirmEmail) {
+      return { error: "Email verification failed." };
+  }
+
+  const { data: admin } = await supabase
+    .from('business_admins')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id)
+    .single();
+
+  if (admin?.role !== 'owner') return { error: "Only the owner can delete the business." };
+
+  // Delete Business
+  const { error } = await supabase
+    .from('businesses')
+    .delete()
+    .eq('id', businessId);
+
+  if (error) return { error: error.message };
+
+  return { success: true };
+}
