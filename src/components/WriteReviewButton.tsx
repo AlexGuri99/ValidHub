@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import WriteReviewModal, { BusinessData } from "./WriteReviewModal"; // Import BusinessData type
+import WriteReviewModal, { BusinessData } from "./WriteReviewModal";
 import AuthModal from "./AuthModal";
 import { createClient } from "@/utils/supabase/client";
 
 interface WriteReviewButtonProps {
-  business: BusinessData; // <--- CHANGED: Accepts full business object
+  business: BusinessData;
   hasReviewed: boolean;
 }
 

@@ -41,7 +41,7 @@ export default function BusinessHome() {
             setLoadingSession(false);
         };
         checkUser();
-    }, []);
+    }, [supabase.auth]);
 
     const openAuth = (mode: "login" | "register") => {
         setAuthMode(mode);

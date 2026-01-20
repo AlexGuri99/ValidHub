@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { updateEmail, updatePassword, deleteAccount } from "@/app/settings/actions";
 import { createClient } from "@/utils/supabase/client";
-import ActionModal, { ActionType } from "./ActionModal"; // Import the new modal
+import ActionModal, { ActionType } from "./ActionModal";
 
 export default function SettingsButtons() {
   const [loading, setLoading] = useState(false);

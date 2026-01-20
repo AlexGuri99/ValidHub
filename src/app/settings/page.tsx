@@ -11,9 +11,10 @@ const afacad = Afacad_Flux({
 
 export default async function SettingsPage() {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // Updated
+    const { data: { user }, error } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (error || !user) {
         redirect("/");
     }
 
