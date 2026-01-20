@@ -15,6 +15,9 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
     const [isAuthOpen, setIsAuthOpen] = useState(false);
     const [authMode, setAuthMode] = useState<"login" | "register">("login");
 
+    const isDev = process.env.NODE_ENV === "development";
+    const businessHost = isDev ? "http://business.localhost:3000" : "https://business.validhub.net";
+
     const openAuth = (mode: "login" | "register") => {
         setAuthMode(mode);
         setIsAuthOpen(true);
@@ -33,7 +36,10 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
                 <div className="max-w-7xl mx-auto bg-slate-900/95 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl px-8 py-4 flex items-center justify-between">
                     
                     {/* LEFT: Logo */}
-                    <div className="flex items-center space-x-3 min-w-max">
+                    <a 
+                        href={businessHost} 
+                        className="flex items-center space-x-3 min-w-max hover:opacity-90 transition-opacity"
+                    >
                         <div className="relative h-12 w-12 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-lg shadow-lg shadow-indigo-500/20 overflow-hidden">
                             <Image
                                 src="/validhub2.svg"
@@ -48,7 +54,7 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
                                 <span className="text-[10px] font-bold uppercase tracking-wider bg-white/10 text-white px-1.5 py-0.5 rounded">Business</span>
                             </div>
                         </div>
-                    </div>
+                    </a>
 
                     {/* CENTER: Navigation (HIDDEN IF LOGGED IN) */}
                     {!user && (
