@@ -1,25 +1,37 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export default function middleware(request: NextRequest) {
+// ⚠️ IMPORTANT: We use "export function middleware" to satisfy Next.js requirements
+export function middleware(request: NextRequest) {
   const url = request.nextUrl;
   
   // Get hostname (e.g., "business.validhub.net" or "localhost:3000")
   let hostname = request.headers.get("host") || "";
 
-  // Remove port if running locally
+  // Remove port if running locally (crucial for localhost testing)
   hostname = hostname.replace(":3000", ""); 
 
   // Check if we are on the "business" subdomain
+  // Matches "business.validhub.net" or "business.localhost"
   if (hostname.startsWith("business.")) {
     
-    // Prevent infinite loops: only rewrite if we aren't already there
+    // Case 1: Visiting the root "/"
+    // We rewrite it to show the content of "/business"
+    if (url.pathname === "/") {
+        url.pathname = "/business";
+        return NextResponse.rewrite(url);
+    }
+
+    // Case 2: Visiting any other path (e.g., "/dashboard")
+    // We rewrite it to "/business/dashboard"
+    // We check !startsWith("/business") to prevent infinite loops if it's already rewritten
     if (!url.pathname.startsWith("/business")) {
         url.pathname = `/business${url.pathname}`;
         return NextResponse.rewrite(url);
     }
   }
 
+  // Allow all other requests to proceed as normal
   return NextResponse.next();
 }
 
