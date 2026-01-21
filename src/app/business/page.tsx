@@ -98,7 +98,7 @@ export default function BusinessHome() {
                             {/* LEFT: Business Value Prop */}
                             <div className="flex flex-col items-start text-left">
                                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-6 uppercase tracking-widest">
-                                    For SMB to Enterprise
+                                    For Startup to Enterprise
                                 </div>
 
                                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-normal tracking-tight leading-[1.1] mb-8">
