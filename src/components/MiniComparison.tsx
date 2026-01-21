@@ -13,8 +13,9 @@ export default function MiniComparison() {
           <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-widest mb-3">
             The Value Equation
           </h2>
-          <h3 className="text-3xl md:text-5xl font-bold text-slate-900 mb-6">
-            Compare us to the <span className="text-slate-400 line-through decoration-rose-500 decoration-4">old way.</span>
+          <h3 className="text-4xl md:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
+            Compare us to the
+            <span className="text-slate-400 line-through decoration-rose-500 decoration-4"> old way.</span>
           </h3>
           <p className="text-lg text-slate-500 max-w-2xl mx-auto">
             Stop paying "Ransomware" prices for features that should be free.

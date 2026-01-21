@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import BusinessHeader from "@/components/BusinessHeader";
 import BusinessDashboard from "@/components/BusinessDashboard";
 import MiniComparison from "@/components/MiniComparison";
+import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
 import { Afacad_Flux } from "next/font/google";
@@ -230,7 +231,10 @@ export default function BusinessHome() {
                         <div className="max-w-7xl mx-auto px-6 sm:px-8">
 
                             <div className="text-center max-w-2xl mx-auto mb-16">
-                                <h2 className="text-3xl font-bold text-slate-900 mb-4">Turn Verified Reviews Into Revenue.</h2>
+                                <h3 className="text-4xl md:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
+                                    Turn Verified Reviews Into
+                                    <span className="text-indigo-600 bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600"> Revenue.</span>
+                                </h3>
                                 <p className="text-lg text-slate-600">
                                     Review bombing ends today. Only verified customers get a voice on your profile. Turn your genuine customer love into an unshakeable marketing asset.
                                 </p>
@@ -288,6 +292,11 @@ export default function BusinessHome() {
                     {/* 3. COMPARISON SECTION (Added Here) */}
                     <div className="border-t border-slate-100">
                         <MiniComparison />
+                    </div>
+
+                    {/* 4. PRICING */}
+                    <div className="border-t border-slate-100">
+                        <Pricing />
                     </div>
 
                     {/* 2. Add Footer Here */}

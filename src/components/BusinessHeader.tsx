@@ -8,7 +8,7 @@ import { User } from '@supabase/supabase-js';
 interface HeaderProps {
     activeTab: string;
     onTabChange: (tabName: string) => void;
-    user: User | null; // <--- ADDED USER PROP
+    user: User | null;
 }
 
 export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderProps) {
@@ -24,11 +24,28 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
     };
 
     const tabs = [
-        { name: 'Home', href: '#' },
         { name: 'Resources', href: '#' },
-        { name: 'Pricing', href: '#' },
+        { name: 'Pricing', href: '#pricing' },
         { name: 'Company', href: '#' },
     ];
+
+    const handleNavClick = (name: string, href: string) => {
+    onTabChange(name);
+
+    // Handle Scroll
+    if (href.startsWith('#')) {
+        if (href === '#') {
+            // Scroll to top if it's just Home
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            // Remove the '#' and find the element by ID (e.g. "pricing")
+            const element = document.getElementById(href.substring(1));
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    }
+};
 
     return (
         <>
@@ -62,7 +79,7 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
                             {tabs.map((tab) => (
                                 <button
                                     key={tab.name}
-                                    onClick={() => onTabChange(tab.name)}
+                                    onClick={() => handleNavClick(tab.name, tab.href)}
                                     className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${activeTab === tab.name
                                             ? "bg-white text-black shadow-md"
                                             : "text-gray-300 hover:text-white hover:bg-white/10"
