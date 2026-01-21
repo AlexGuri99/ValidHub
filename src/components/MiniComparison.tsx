@@ -79,7 +79,7 @@ export default function MiniComparison() {
         {/* Bottom CTA */}
         <div className="text-center">
             <Link 
-                href="/business/compare" 
+                href="/compare" 
                 className="inline-flex items-center gap-2 text-indigo-600 font-bold hover:text-indigo-500 hover:underline transition-all"
             >
                 View full breakdown <ArrowRight className="w-4 h-4" />
