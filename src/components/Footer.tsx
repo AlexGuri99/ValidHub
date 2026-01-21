@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { Twitter, Linkedin, PackageSearch } from "lucide-react";
 
 export default function Footer() {
-  // Detect environment for correct subdomain link
+  // Detect environment to construct absolute URLs
   const isDev = process.env.NODE_ENV === "development";
+  
+  // 1. Define the specific hosts
   const businessHost = isDev ? "http://business.localhost:3000" : "https://business.validhub.net";
+  const mainHost = isDev ? "http://localhost:3000" : "https://validhub.net";
 
   return (
     <footer className="w-full bg-white border-t border-slate-200 pt-16 pb-8">
@@ -39,19 +41,18 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Column 1: Company */}
+          {/* Column 1: Company (Points to Main Domain) */}
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Company</h4>
-            <Link href="/about" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">About</Link>
-            <Link href="/blog" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Blog</Link>
-            <Link href="/faq" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">FAQ</Link>
-            <Link href="/contact" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Contact</Link>
+            <a href={`${mainHost}/about`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">About</a>
+            <a href={`${mainHost}/blog`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Blog</a>
+            <a href={`${mainHost}/faq`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">FAQ</a>
+            <a href={`${mainHost}/contact`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Contact</a>
           </div>
 
-          {/* Column 2: Business (UPDATED) */}
+          {/* Column 2: Business (Points to Business Subdomain) */}
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Business</h4>
-            {/* We use <a> tags here to force a domain switch to the subdomain */}
             <a href={businessHost} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">
               Join Business
             </a>
@@ -63,11 +64,11 @@ export default function Footer() {
             </a>
           </div>
 
-          {/* Column 3: Legal */}
+          {/* Column 3: Legal (Points to Main Domain) */}
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Legal</h4>
-            <Link href="/terms" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Terms and Conditions</Link>
-            <Link href="/privacy" className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Privacy Policy</Link>
+            <a href={`${mainHost}/terms`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Terms and Conditions</a>
+            <a href={`${mainHost}/privacy`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Privacy Policy</a>
           </div>
         </div>
 
