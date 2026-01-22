@@ -4,6 +4,7 @@ import HeaderWrapper from "@/components/HeaderWrapper";
 import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
 import ReviewsList from "@/components/ReviewsList";
+import RatingExplainer from "@/components/RatingExplainer";
 import { BadgeCheck, Ghost, Mail, CornerDownRight } from "lucide-react";
 
 const afacad = Afacad_Flux({
@@ -101,11 +102,19 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       <HeaderWrapper />
       <div className="h-24"></div>
       {/* HERO SECTION */}
-      <div className="max-w-7xl mx-auto bg-white border border-slate-200 shadow-sm relative overflow-hidden rounded-2xl mt-6">
-        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 blur-[100px] pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
+      {/* 1. Wrapper: Relative positioning context, but NO overflow-hidden */}
+      <div className="max-w-7xl mx-auto mt-6 relative isolate z-50">
+        
+        {/* 2. Background Layer: This handles the border, shadow, and clips the blue blob */}
+        <div className="absolute inset-0 bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden -z-10">
+             <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/5 blur-[100px] pointer-events-none" />
+        </div>
+
+        {/* 3. Content Layer: Sits on top, allows tooltips to overflow freely */}
+        <div className="px-6 py-8 sm:px-8">
           <div className="flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
             <div className="flex items-center gap-6">
+              
               {/* Logo Box */}
               <div className="w-24 h-24 bg-white border border-slate-200 rounded-2xl shadow-lg flex items-center justify-center overflow-hidden p-2 relative z-10 flex-shrink-0">
                 {company.logo ? (
@@ -114,6 +123,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <div className="text-3xl font-bold text-slate-300">{company.name.charAt(0)}</div>
                 )}
               </div>
+              
               {/* Text Info - VERTICAL STACK */}
               <div className="flex flex-col gap-1">
                 {/* Name + Badge */}
@@ -128,6 +138,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     </div>
                   </div>
                 </h1>
+                
                 {/* Link */}
                 <a
                   href={`https://${company.domain}`}
@@ -139,6 +150,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
+                
                 {/* Ratings */}
                 <div className="flex items-center gap-3 mt-2">
                   <div className="flex items-center justify-center w-12 h-12 bg-slate-900 text-white font-bold text-lg rounded-lg">
@@ -151,15 +163,17 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                     </p>
                   </div>
                 </div>
-
               </div>
             </div>
+
             {/* Write Review Button Column */}
             <div className="flex flex-col gap-3 w-full md:w-auto">
               <WriteReviewButton
                 business={company}
                 hasReviewed={hasReviewed}
               />
+              {/* Added the explainer here */}
+              <RatingExplainer />
             </div>
           </div>
         </div>
@@ -181,7 +195,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Contact Info</h4>
                   <a
                     href={`mailto:${company.contact_email}`}
-                    className="flex items-center gap-2 text-indigo-600 font-medium hover:underline text-sm"
+                    className="flex items-center gap-2 text-blue-600 font-medium hover:underline text-sm"
                   >
                     <Mail className="w-4 h-4" />
                     {company.contact_email}

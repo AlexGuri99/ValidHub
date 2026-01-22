@@ -8,8 +8,6 @@ import { BadgeCheck, Ghost, CornerDownRight, ChevronDown, Filter } from "lucide-
 const formatDate = (dateString: string) => {
   if (!dateString) return "";
   const date = new Date(dateString);
-  
-  // Use UTC to avoid timezone mismatches between Server (UTC) and Client (Local)
   const day = date.getUTCDate();
   const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
   const year = date.getUTCFullYear();
@@ -43,10 +41,8 @@ type SortOption = 'newest' | 'oldest' | 'rating_high' | 'rating_low';
 
 export default function ReviewsList({ reviews: initialReviews, companyName }: ReviewsListProps) {
   const [sort, setSort] = useState<SortOption>('newest');
-  const [isFilterOpen, setIsFilterOpen] = useState(false); // Fix: Controlled state for dropdown
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Close dropdown if clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
         if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -95,7 +91,7 @@ export default function ReviewsList({ reviews: initialReviews, companyName }: Re
             >
                 <Filter className="w-4 h-4 text-slate-400" />
                 <span className="hidden sm:inline">Sort by:</span>
-                <span className="text-indigo-600">{sortLabel[sort]}</span>
+                <span className="text-blue-600">{sortLabel[sort]}</span>
                 <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -204,7 +200,7 @@ export default function ReviewsList({ reviews: initialReviews, companyName }: Re
             </div>
           </div>
         )) : (
-          <div className="p-8 text-center bg-slate-100 rounded-2xl border border-slate-200 border-dashed">
+          <div className="p-8 text-center bg-slate-100 rounded-2xl border border-slate-300 border-dashed">
             <p className="text-slate-500">No reviews found matching your filter.</p>
           </div>
         )}

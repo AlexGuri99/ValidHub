@@ -1,4 +1,4 @@
-import { Twitter, Linkedin, PackageSearch } from "lucide-react";
+import { Instagram, Linkedin, PackageSearch } from "lucide-react";
 
 export default function Footer() {
   // Detect environment to construct absolute URLs
@@ -24,9 +24,9 @@ export default function Footer() {
               The world's first immutable review platform. Built on trust for zero-bias transparency.
             </p>
             <div className="flex gap-4">
-              {/* Twitter */}
+              {/* Instagram */}
               <a href="#" className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-blue-500 transition-colors">
-                <Twitter className="w-4 h-4" />
+                <Instagram className="w-4 h-4" />
               </a>
 
               {/* Product Hunt*/}
