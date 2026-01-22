@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Loader2, X, Globe, CreditCard, Mail, Hash, AtSign, UploadCloud, FileText, CheckCircle, ShieldAlert, ReceiptText } from "lucide-react";
-import PostalMime from 'postal-mime'; // Ensure this is installed: npm install postal-mime
+import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Lock, Code, Check } from "lucide-react";
+import PostalMime from 'postal-mime'; 
 
 interface Props {
     isOpen: boolean;
@@ -15,6 +15,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     const [step, setStep] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [currentUser, setCurrentUser] = useState<any>(null);
 
     // Business Details
     const [domain, setDomain] = useState("");
@@ -22,7 +23,11 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     const [description, setDescription] = useState("");
     const [contactEmail, setContactEmail] = useState("");
 
-    // Verification Details
+    // Step 2: Ownership Verification (NEW)
+    const [ownershipMethod, setOwnershipMethod] = useState<'email' | 'dns' | 'meta' | null>(null);
+    const [verificationToken, setVerificationToken] = useState("");
+
+    // Step 3: Receipt Config (Was Step 2)
     const [activeMethods, setActiveMethods] = useState<string[]>([]);
     const [dkimSelector, setDkimSelector] = useState("");
     const [customIdentifier, setCustomIdentifier] = useState("");
@@ -30,7 +35,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     const [stripeId, setStripeId] = useState("");
     const [paypalEmail, setPaypalEmail] = useState("");
 
-    // Step 3: Compliance
+    // Step 4: Compliance (Was Step 3)
     const [hasAgreedToCompliance, setHasAgreedToCompliance] = useState(false);
     const [hasAgreedToTerms, setHasAgreedToTerms] = useState(false);
 
@@ -40,7 +45,18 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
 
     const supabase = createClient();
 
-    // Auto-fill Name from Domain
+    // 1. Fetch User & Generate Token on Mount
+    useEffect(() => {
+        const init = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            setCurrentUser(user);
+            // Generate a random token for DNS/Meta verification
+            setVerificationToken(crypto.randomUUID().replace(/-/g, '').substring(0, 24));
+        };
+        init();
+    }, [isOpen]);
+
+    // 2. Auto-fill Name from Domain
     useEffect(() => {
         if (domain.length > 3 && !name) {
             try {
@@ -49,6 +65,18 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             } catch (e) { }
         }
     }, [domain]);
+
+    // --- LOGIC: Check if Email Matches Domain ---
+    const isEmailMatch = () => {
+        if (!currentUser?.email || !domain) return false;
+        try {
+            const userDomain = currentUser.email.split('@')[1].toLowerCase();
+            const bizDomain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].toLowerCase();
+            return userDomain === bizDomain;
+        } catch (e) {
+            return false;
+        }
+    };
 
     const toggleMethod = (method: string) => {
         if (activeMethods.includes(method)) {
@@ -73,34 +101,26 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             const senderAddress = email.from.address.toLowerCase();
             const senderDomain = senderAddress.split('@')[1];
 
-            console.log("Detected Sender:", senderDomain);
-
             // 2. Detect Payment Provider & Method
             let detectedMethod = 'domain';
             if (senderDomain.includes('stripe.com')) detectedMethod = 'stripe';
             else if (senderDomain.includes('paypal.com')) detectedMethod = 'paypal';
 
-            // Update State
             if (!activeMethods.includes(detectedMethod)) {
                 setActiveMethods(prev => [...prev, detectedMethod]);
             }
 
-            // 3. Extract DKIM Selector (The Hard Part)
-            // PostalMime puts headers in an array. We need to find DKIM-Signature.
-            // We look for the one that matches the Sender Domain or the Provider.
+            // 3. Extract DKIM Selector
             let foundSelector = "";
-
-            // Helper to parse 's=' from header string
             const extractSelector = (headerValue: string) => {
                 const match = headerValue.match(/s=([^;]+)/);
                 return match ? match[1].trim() : null;
             };
 
-            // Header search strategy
             const dkimHeaders = email.headers.filter(h => h.key.toLowerCase() === 'dkim-signature');
 
             for (const header of dkimHeaders) {
-                const val = header.value as string; // Usually string
+                const val = header.value as string; 
                 if (val.includes(`d=${senderDomain}`) || val.includes(`d=${detectedMethod === 'stripe' ? 'stripe.com' : 'paypal.com'}`)) {
                     const s = extractSelector(val);
                     if (s) {
@@ -110,28 +130,17 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 }
             }
 
-            // Fallback: If we couldn't match domain, just take the first valid selector (better than nothing)
             if (!foundSelector && dkimHeaders.length > 0) {
                 const s = extractSelector(dkimHeaders[0].value as string);
                 if (s) foundSelector = s;
             }
 
-            if (foundSelector) {
-                setDkimSelector(foundSelector);
-            }
+            if (foundSelector) setDkimSelector(foundSelector);
 
             // 4. Handle Overrides
-            // If the sender domain is NOT the business domain (and not Stripe/PayPal), set override
             const businessDomainClean = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
             if (detectedMethod === 'domain' && senderDomain !== businessDomainClean && !senderDomain.includes(businessDomainClean)) {
                 setSenderDomainOverride(senderDomain);
-            }
-
-            // 5. Try to find IDs (Basic Heuristics)
-            const body = (email.text || email.html || "").toLowerCase();
-            if (detectedMethod === 'stripe') {
-                // Regex for Stripe Acct ID usually not in body text cleanly, but we can try
-                // Users usually have to find this manually, but we set the method at least.
             }
 
         } catch (err) {
@@ -147,8 +156,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
         setError(null);
 
         try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) throw new Error("You must be logged in.");
+            if (!currentUser) throw new Error("You must be logged in.");
 
             // Logic: Determine Receipt Sender Domain
             let primaryReceiptDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -161,6 +169,12 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 primaryReceiptDomain = "paypal.com";
             }
 
+            // --- OWNERSHIP STATUS LOGIC ---
+            // If they chose 'email' and passed the check, they are Verified.
+            // Otherwise, they are 'pending_verification'.
+            const isInstantVerified = ownershipMethod === 'email' && isEmailMatch();
+            const status = isInstantVerified ? 'active' : 'pending_verification';
+
             const { data: businessData, error: businessError } = await supabase
                 .from('businesses')
                 .insert({
@@ -169,12 +183,17 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                     description,
                     contact_email: contactEmail,
                     plan_tier: 'free',
-                    created_by: user.id,
+                    created_by: currentUser.id,
                     receipt_sender_domain: primaryReceiptDomain,
                     dkim_selector: activeMethods.includes('domain') ? dkimSelector : null,
                     receipt_identifier_string: activeMethods.includes('domain') ? customIdentifier : null,
                     stripe_merchant_id: activeMethods.includes('stripe') ? stripeId : null,
                     paypal_merchant_email: activeMethods.includes('paypal') ? paypalEmail : null,
+                    
+                    // NEW FIELDS FOR VERIFICATION
+                    status: status,
+                    is_verified: isInstantVerified,
+                    verification_token: verificationToken, // Save the token regardless of method
                 })
                 .select()
                 .single();
@@ -185,7 +204,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 .from('business_admins')
                 .insert({
                     business_id: businessData.id,
-                    profile_id: user.id,
+                    profile_id: currentUser.id,
                     role: 'owner',
                     status: 'active'
                 });
@@ -215,10 +234,12 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 </button>
 
                 <h2 className="text-2xl font-bold text-slate-900 mb-2">Claim Business</h2>
+                
+                {/* 4 STEPS PROGRESS BAR */}
                 <div className="flex items-center gap-2 mb-6">
-                    <div className={`h-2 flex-1 rounded-full ${step >= 1 ? 'bg-indigo-600' : 'bg-slate-100'}`} />
-                    <div className={`h-2 flex-1 rounded-full ${step >= 2 ? 'bg-indigo-600' : 'bg-slate-100'}`} />
-                    <div className={`h-2 flex-1 rounded-full ${step >= 3 ? 'bg-indigo-600' : 'bg-slate-100'}`} />
+                    {[1, 2, 3, 4].map(i => (
+                        <div key={i} className={`h-2 flex-1 rounded-full transition-colors ${step >= i ? 'bg-indigo-600' : 'bg-slate-100'}`} />
+                    ))}
                 </div>
 
                 {error && (
@@ -230,7 +251,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 {/* --- STEP 1: BASICS --- */}
                 {step === 1 && (
                     <div className="space-y-4">
-                        <p>Step 1/3: Business Details</p>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Step 1/4: Business Details</p>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Website</label>
                             <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
@@ -241,42 +262,142 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Public Contact Email</label>
-                            <input
-                                type="email"
-                                value={contactEmail}
-                                onChange={(e) => setContactEmail(e.target.value)}
-                                placeholder="support@company.com"
-                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500"
-                            />
+                            <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="support@company.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
                             <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-20 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500 resize-none" />
                         </div>
                         <button onClick={() => setStep(2)} disabled={!domain || !name} className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
-                            Next: Verification Setup
+                            Next: Verify Ownership
                         </button>
                     </div>
                 )}
 
-                {/* --- STEP 2: VERIFICATION CONFIG --- */}
+                {/* --- STEP 2: OWNERSHIP VERIFICATION (NEW) --- */}
                 {step === 2 && (
-                    <div className="space-y-5">
-                        <p>Step 2/3: Verification Setup</p>
+                    <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
+                        <div>
+                            <p className="text-xs font-bold text-indigo-600 uppercase tracking-wide">Step 2/4: Verify Ownership</p>
+                            <h3 className="text-lg font-bold text-slate-900 mt-1">Prove this business is yours</h3>
+                            <p className="text-sm text-slate-500">Prevent identity theft by verifying you control this domain.</p>
+                        </div>
 
-                        <div className="p-3 bg-green-50 rounded-xl border border-green-200 text-green-900">
-                            <div className="flex items-start gap-3">
-                                <ReceiptText className="w-6 h-6 shrink-0 text-green-600" />
-                                <div>
-                                    <h3 className="font-bold text-lg mb-1">How to export an .eml file</h3>
-                                    <div className="text-sm opacity-90 leading-relaxed">
-                                        <p className="mb-2">
-                                            <strong>Gmail:</strong> Open the email → Click the three dots (⋮) in the top-right → Select "Download message".
-                                        </p>
-                                        <p>
-                                            <strong>Outlook / Apple Mail:</strong> Go to File → Save As → Select "Raw Message Source" or ".eml".
+                        <div className="space-y-3">
+                            
+                            {/* OPTION 1: EMAIL MATCH */}
+                            <button
+                                onClick={() => setOwnershipMethod('email')}
+                                disabled={!isEmailMatch()}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all relative ${
+                                    ownershipMethod === 'email' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                } ${!isEmailMatch() ? 'opacity-60 cursor-not-allowed' : ''}`}
+                            >
+                                <div className="flex items-start gap-4">
+                                    <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
+                                        <Mail className="w-6 h-6 text-indigo-600" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-900 flex items-center gap-2">
+                                            Domain Email Match
+                                            {isEmailMatch() && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full uppercase tracking-wide">Instant</span>}
+                                        </h4>
+                                        <p className="text-xs text-slate-500 mt-1">
+                                            Verify using your current login: <strong>{currentUser?.email}</strong>
                                         </p>
                                     </div>
+                                </div>
+                                {!isEmailMatch() && (
+                                    <div className="absolute top-2 right-2 text-[10px] bg-slate-100 text-slate-500 px-2 py-1 rounded">
+                                        Email doesn't match domain
+                                    </div>
+                                )}
+                            </button>
+
+                            {/* OPTION 2: DNS TXT */}
+                            <button
+                                onClick={() => setOwnershipMethod('dns')}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
+                                    ownershipMethod === 'dns' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                }`}
+                            >
+                                <div className="flex items-start gap-4">
+                                    <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
+                                        <Globe className="w-6 h-6 text-slate-600" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-900">DNS TXT Record</h4>
+                                        <p className="text-xs text-slate-500 mt-1">
+                                            Add a text record to your domain's DNS settings.
+                                        </p>
+                                    </div>
+                                </div>
+                                {/* Verification Token Preview */}
+                                {ownershipMethod === 'dns' && (
+                                    <div className="mt-3 p-3 bg-white border border-slate-200 rounded-lg">
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Add this Value:</p>
+                                        <code className="text-xs font-mono text-slate-800 break-all select-all">
+                                            validhub-site-verification={verificationToken}
+                                        </code>
+                                    </div>
+                                )}
+                            </button>
+
+                            {/* OPTION 3: META TAG */}
+                            <button
+                                onClick={() => setOwnershipMethod('meta')}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
+                                    ownershipMethod === 'meta' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                }`}
+                            >
+                                <div className="flex items-start gap-4">
+                                    <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
+                                        <Code className="w-6 h-6 text-slate-600" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-slate-900">HTML Meta Tag</h4>
+                                        <p className="text-xs text-slate-500 mt-1">
+                                            Add a meta tag to your homepage <code>&lt;head&gt;</code>.
+                                        </p>
+                                    </div>
+                                </div>
+                                {ownershipMethod === 'meta' && (
+                                    <div className="mt-3 p-3 bg-white border border-slate-200 rounded-lg">
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Copy Code:</p>
+                                        <code className="text-xs font-mono text-slate-800 break-all select-all">
+                                            &lt;meta name="validhub-verify" content="{verificationToken}" /&gt;
+                                        </code>
+                                    </div>
+                                )}
+                            </button>
+                        </div>
+
+                        <div className="flex gap-3 pt-2">
+                            <button onClick={() => setStep(1)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
+                            <button 
+                                onClick={() => setStep(3)} 
+                                disabled={!ownershipMethod} 
+                                className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50"
+                            >
+                                Next: Receipt Setup
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* --- STEP 3: RECEIPT CONFIG (WAS STEP 2) --- */}
+                {step === 3 && (
+                    <div className="space-y-5 animate-in fade-in slide-in-from-right-4">
+                        <p className="text-xs font-bold text-indigo-600 uppercase tracking-wide">Step 3/4: Receipt Configuration</p>
+                        
+                        <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-blue-900">
+                            <div className="flex items-start gap-3">
+                                <ReceiptText className="w-6 h-6 shrink-0 text-blue-600" />
+                                <div>
+                                    <h3 className="font-bold text-lg mb-1">How customers verify</h3>
+                                    <p className="text-sm opacity-90 leading-relaxed">
+                                        ValidHub validates purchases via email receipts. Upload a sample receipt to auto-detect settings, or configure manually.
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -352,7 +473,6 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     <div>
                                         <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Unique Identifier (Optional)</label>
                                         <input value={customIdentifier} onChange={(e) => setCustomIdentifier(e.target.value)} placeholder="e.g. Account: 12345" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
-                                        <p className="text-[10px] text-slate-400 mt-1">Text that MUST appear in the receipt (e.g. your Team ID).</p>
                                     </div>
                                 </div>
                             )}
@@ -379,18 +499,18 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                         </div>
 
                         <div className="flex gap-3 pt-2 mt-4">
-                            <button onClick={() => setStep(1)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
-                            <button onClick={() => setStep(3)} disabled={activeMethods.length === 0} className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
+                            <button onClick={() => setStep(2)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
+                            <button onClick={() => setStep(4)} disabled={activeMethods.length === 0} className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
                                 Next: Compliance
                             </button>
                         </div>
                     </div>
                 )}
 
-                {/* --- STEP 3: COMPLIANCE --- */}
-                {step === 3 && (
-                    <div className="space-y-6">
-                        <p className="text-xs font-bold text-indigo-600 uppercase tracking-wide">Step 3 of 3: Compliance & Review</p>
+                {/* --- STEP 4: COMPLIANCE (WAS STEP 3) --- */}
+                {step === 4 && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
+                        <p className="text-xs font-bold text-indigo-600 uppercase tracking-wide">Step 4/4: Compliance & Review</p>
 
                         <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900">
                             <div className="flex items-start gap-3">
@@ -398,14 +518,13 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                 <div>
                                     <h3 className="font-bold text-lg mb-1">Compliance Required</h3>
                                     <p className="text-sm opacity-90 leading-relaxed">
-                                        To maintain integrity and comply with international regulations (FTC, CMA, EU Directives), you must certify that your review collection practices are honest.
+                                        To maintain integrity and comply with international regulations (FTC, CMA), you must certify that your review collection practices are honest.
                                     </p>
                                 </div>
                             </div>
                         </div>
 
                         <div className="space-y-3">
-                            {/* 1. The Integrity Pledge (Behavioral) */}
                             <label className="flex items-start gap-3 p-4 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
                                 <input
                                     type="checkbox"
@@ -416,14 +535,13 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                 <div className="text-sm text-slate-700">
                                     <strong>I certify that:</strong>
                                     <ul className="list-disc pl-4 mt-2 space-y-1 text-slate-600">
-                                        <li>I will not offer financial incentives (cash, discounts, gifts) in exchange for positive reviews.</li>
+                                        <li>I will not offer financial incentives in exchange for positive reviews.</li>
                                         <li>I will not gate reviews (preventing negative reviews from being posted).</li>
                                         <li>I understand that violating these rules will result in an immediate ban.</li>
                                     </ul>
                                 </div>
                             </label>
 
-                            {/* 2. The Legal Wrap (Contractual) */}
                             <label className="flex items-center gap-3 p-4 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
                                 <input
                                     type="checkbox"
@@ -432,16 +550,15 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
                                 />
                                 <div className="text-sm text-slate-700">
-                                    I have read and agree to the <a href="/terms" target="_blank" className="text-indigo-600 hover:underline font-bold" onClick={(e) => e.stopPropagation()}>Terms of Service</a> and <a href="/privacy" target="_blank" className="text-indigo-600 hover:underline font-bold" onClick={(e) => e.stopPropagation()}>Privacy Policy</a>.
+                                    I have read and agree to the Terms of Service and Privacy Policy.
                                 </div>
                             </label>
                         </div>
 
                         <div className="flex gap-3 pt-2">
-                            <button onClick={() => setStep(2)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
+                            <button onClick={() => setStep(3)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
                             <button
                                 onClick={handleSubmit}
-                                // DISABLE until BOTH are checked
                                 disabled={isLoading || !hasAgreedToCompliance || !hasAgreedToTerms}
                                 className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                             >

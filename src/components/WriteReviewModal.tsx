@@ -216,6 +216,9 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                     </div>
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider h-4">
                         {hoverRating === 1 && "Terrible"}
+                        {hoverRating === 2 && "Bad"}
+                        {hoverRating === 3 && "Neutral"}
+                        {hoverRating === 4 && "Good"}
                         {hoverRating === 5 && "Excellent"}
                     </p>
                 </div>
