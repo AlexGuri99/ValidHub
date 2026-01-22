@@ -3,50 +3,46 @@
 import { useState, useEffect } from "react";
 import { createReview } from "@/app/actions/createReview";
 import { processEmailVerification } from "@/utils/zkIdentity";
+import { processSilverVerification } from "@/utils/silverIdentity";
+import { analyzeDocument } from "@/app/actions/analyzeDocument";
 import { checkReceiptStatus } from "@/app/actions/checkReceipt";
 import { createClient } from "@/utils/supabase/client";
+import { Loader2, UploadCloud, CheckCircle, AlertTriangle } from "lucide-react";
 
-// 1. Define the Shape of the Business Object
 export interface BusinessData {
-  id: string;
-  name: string;
-  domain: string;
-  // Verification Config Fields
-  receipt_sender_domain: string | null;
-  stripe_merchant_id: string | null;
-  paypal_merchant_email: string | null;
-  receipt_identifier_string: string | null;
+    id: string;
+    name: string;
+    domain: string;
+    receipt_sender_domain: string | null;
+    stripe_merchant_id: string | null;
+    paypal_merchant_email: string | null;
+    receipt_identifier_string: string | null;
 }
 
 interface WriteReviewModalProps {
     isOpen: boolean;
     onClose: () => void;
-    business: BusinessData; // <--- CHANGED: Accepts full object
+    business: BusinessData;
 }
 
 export default function WriteReviewModal({ isOpen, onClose, business }: WriteReviewModalProps) {
-    // Review Content State
     const [rating, setRating] = useState(0);
     const [hoverRating, setHoverRating] = useState(0);
     const [content, setContent] = useState("");
 
-    // Verification & Settings State
     const [verificationType, setVerificationType] = useState<"gold" | "silver" | null>(null);
     const [isAnonymous, setIsAnonymous] = useState(false);
     const [isIncentivized, setIsIncentivized] = useState(false);
     const [verificationFile, setVerificationFile] = useState<File | null>(null);
 
-    // UI State
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // NEW STATE for ZK
     const [currentUserEmail, setCurrentUserEmail] = useState<string>("");
     const [generatedNullifier, setGeneratedNullifier] = useState<string | undefined>(undefined);
 
     const supabase = createClient();
 
-    // Fetch user email on mount
     useEffect(() => {
         const getUser = async () => {
             const { data: { user } } = await supabase.auth.getUser();
@@ -55,28 +51,27 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
         getUser();
     }, []);
 
-    // Handle File Processing (ZK Simulation + Server Check)
     const handleFileChange = async (file: File) => {
         setVerificationFile(file);
         setError(null);
-        setGeneratedNullifier(undefined); // Reset nullifier
+        setGeneratedNullifier(undefined); 
 
-        if (verificationType === 'gold' && file) {
-            setIsLoading(true); // Show loading state while processing
+        if (!file) return;
 
-            // --- NEW: Construct the Verification Config ---
-            // This tells the verifier what to look for based on the business's settings
-            const config = {
-                // Fallback: If receipt_sender_domain is null (old businesses), use the main domain
-                expectedDomain: business.receipt_sender_domain || business.domain, 
-                stripeId: business.stripe_merchant_id,
-                paypalEmail: business.paypal_merchant_email,
-                receiptIdentifier: business.receipt_identifier_string
-            };
+        setIsLoading(true);
 
-            // 1. Run the Client-Side Identity & Origin Match Logic
-            try {
-                // Pass the new 'config' object as the 4th argument
+        try {
+            let nullifierResult: string | undefined;
+
+            // --- GOLD FLOW ---
+            if (verificationType === 'gold') {
+                const config = {
+                    expectedDomain: business.receipt_sender_domain || business.domain, 
+                    stripeId: business.stripe_merchant_id,
+                    paypalEmail: business.paypal_merchant_email,
+                    receiptIdentifier: business.receipt_identifier_string
+                };
+
                 const result = await processEmailVerification(
                     file, 
                     currentUserEmail, 
@@ -85,41 +80,56 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                 );
 
                 if (!result.isValid || !result.nullifier) {
-                    throw new Error(result.error || "Verification failed");
+                    // STOP & SHOW ERROR (Do not throw)
+                    setError(result.error || "Gold Verification failed.");
+                    setVerificationFile(null);
+                    return; 
                 }
+                nullifierResult = result.nullifier;
+            }
 
-                // 2. Run Server-Side Uniqueness Check (Instant Block)
-                const status = await checkReceiptStatus(result.nullifier);
+            // --- SILVER FLOW ---
+            else if (verificationType === 'silver') {
+                const result = await processSilverVerification(
+                    file,
+                    currentUserEmail,
+                    business.id,
+                    analyzeDocument 
+                );
+
+                if (!result.isValid || !result.nullifier) {
+                    // STOP & SHOW ERROR (Do not throw)
+                    setError(result.error || "Silver Verification failed.");
+                    setVerificationFile(null);
+                    return;
+                }
+                nullifierResult = result.nullifier;
+            }
+
+            // --- COMMON: SERVER CHECK ---
+            if (nullifierResult) {
+                const status = await checkReceiptStatus(nullifierResult);
                 
                 if (!status.available) {
-                    // BLOCK THE USER HERE
-                    throw new Error(status.error || "This receipt has already been used on another account.");
+                    // STOP & SHOW ERROR (Do not throw)
+                    setError(status.error || "This receipt has already been used.");
+                    setVerificationFile(null);
+                    setGeneratedNullifier(undefined);
+                    return;
                 }
 
-                // Success
-                setGeneratedNullifier(result.nullifier);
-            } catch (err: any) {
-                console.error(err);
-                setError(err.message || "Verification failed");
-                setVerificationFile(null); // Clear invalid file
-                setGeneratedNullifier(undefined);
-            } finally {
-                setIsLoading(false);
+                setGeneratedNullifier(nullifierResult);
             }
+
+        } catch (err: any) {
+            console.error(err);
+            setError("An unexpected system error occurred. Please try again.");
+            setVerificationFile(null); 
+            setGeneratedNullifier(undefined);
+        } finally {
+            setIsLoading(false);
         }
     };
-
-    if (!isOpen) return null;
-
-    // --- VALIDATION LOGIC ---
-    const isValid = 
-        rating > 0 &&                                           // 1. Rating selected
-        content.length >= 15 &&                                 // 2. Min 15 chars
-        verificationType !== null &&                            // 3. Verification type chosen
-        verificationFile !== null &&                            // 4. File uploaded
-        isIncentivized === true &&                              // 5. Incentive disclosure marked
-        // If Gold, require nullifier to be generated successfully
-        (verificationType === 'gold' ? !!generatedNullifier : true);
 
     const handleSubmit = async () => {
         if (!isValid) return;
@@ -127,10 +137,8 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
         setIsLoading(true);
         setError(null);
 
-        // Determine the final verification type to send
         const finalVerificationType = verificationType || 'none';
 
-        // UPDATE: Pass business.id
         const res = await createReview(
             business.id,
             rating,
@@ -144,7 +152,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
             setError(res.error);
             setIsLoading(false);
         } else {
-            // Reset & Close
             setRating(0);
             setContent("");
             setVerificationType(null);
@@ -156,6 +163,16 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
             onClose();
         }
     };
+
+    if (!isOpen) return null;
+
+    const isValid = 
+        rating > 0 && 
+        content.length >= 15 && 
+        verificationType !== null && 
+        verificationFile !== null && 
+        isIncentivized === true && 
+        (verificationType === 'gold' ? !!generatedNullifier : true);
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -170,12 +187,7 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
-                {error && (
-                    <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm font-bold rounded-xl border border-red-100 text-center">
-                        {error}
-                    </div>
-                )}
-
+                
                 {/* 1. STAR RATING */}
                 <h4 className="font-bold text-normal text-slate-900 mb-3 flex items-center gap-2">
                     Rating <span className="text-red-500">*</span>
@@ -232,10 +244,18 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         Verification Layer <span className="text-red-500">*</span>
                     </h4>
 
+                    {/* --- MOVED ERROR UI HERE --- */}
+                    {error && (
+                        <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm font-bold rounded-xl border border-red-100 flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
+                            <AlertTriangle className="w-5 h-5 shrink-0" />
+                            <span>{error}</span>
+                        </div>
+                    )}
+
                     {/* Verification Tabs */}
                     <div className="flex gap-2 mb-4">
                         <button
-                            onClick={() => { setVerificationType('gold'); setVerificationFile(null); setGeneratedNullifier(undefined); }}
+                            onClick={() => { setVerificationType('gold'); setVerificationFile(null); setGeneratedNullifier(undefined); setError(null); }}
                             className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${
                                 verificationType === 'gold' 
                                 ? 'bg-yellow-50 border-yellow-400 text-yellow-700 shadow-sm' 
@@ -245,7 +265,7 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                             Gold (ZK Email)
                         </button>
                         <button
-                            onClick={() => { setVerificationType('silver'); setVerificationFile(null); setGeneratedNullifier(undefined); }}
+                            onClick={() => { setVerificationType('silver'); setVerificationFile(null); setGeneratedNullifier(undefined); setError(null); }}
                             className={`flex-1 py-2 text-xs font-bold rounded-lg border transition-all ${
                                 verificationType === 'silver' 
                                 ? 'bg-slate-100 border-slate-400 text-slate-800 shadow-sm' 
@@ -272,13 +292,13 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                             />
                             {generatedNullifier && !isLoading && (
                                 <div className="mt-2 text-[12px] text-green-600 font-bold flex items-center gap-1">
-                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                                    <CheckCircle className="w-3 h-3" />
                                     Identity Verified & Receipt Locked
                                 </div>
                             )}
                             {isLoading && (
-                                <div className="mt-2 text-[12px] text-slate-500 font-bold animate-pulse">
-                                    Verifying Signature...
+                                <div className="mt-2 text-[12px] text-slate-500 font-bold animate-pulse flex items-center gap-1">
+                                    <Loader2 className="w-3 h-3 animate-spin" /> Verifying Signature...
                                 </div>
                             )}
                         </div>
@@ -288,31 +308,37 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                     {verificationType === 'silver' && (
                         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 animate-in fade-in zoom-in-95 duration-200 space-y-3">
                             <p className="text-xs text-slate-600">
-                                Upload a photo/PDF of your invoice. Our AI extracts metadata to verify the purchase.
+                                Upload an <b>original PDF invoice</b>. Our AI forensically verifies it matches your email <b>{currentUserEmail}</b>.
                             </p>
+                            
                             {/* File Upload Area */}
                             <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-white transition-colors cursor-pointer relative group">
                                 <input 
                                     type="file" 
-                                    accept="image/*,application/pdf"
-                                    onChange={(e) => setVerificationFile(e.target.files?.[0] || null)}
+                                    accept="application/pdf" // Strict PDF only
+                                    onChange={(e) => {
+                                        if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
+                                    }}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                                 />
                                 <div className="text-slate-400 group-hover:text-slate-500 transition-colors">
                                     {verificationFile ? (
                                         <div className="flex items-center justify-center gap-2 text-blue-600 font-bold text-xs">
-                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
                                             {verificationFile.name}
                                         </div>
                                     ) : (
                                         <>
-                                            <svg className="mx-auto h-8 w-8 mb-2 opacity-50" stroke="currentColor" fill="none" viewBox="0 0 48 48"><path d="M24 8v32m16-16H8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                                            <span className="text-xs font-bold block">Click to Upload or Drag File</span>
-                                            <span className="text-[10px] block mt-1">Supports PDF, PNG, JPG</span>
+                                            <UploadCloud className="mx-auto h-8 w-8 mb-2 opacity-50" />
+                                            <span className="text-xs font-bold block">Click to Upload PDF Invoice</span>
+                                            <span className="text-[10px] block mt-1">Must be original digital PDF</span>
                                         </>
                                     )}
                                 </div>
                             </div>
+
                             {/* Metadata Extraction Preview */}
                             <div className="grid grid-cols-3 gap-2 mt-2 opacity-50 pointer-events-none grayscale">
                                 <div className="bg-white border border-slate-200 p-2 rounded text-center">
@@ -328,17 +354,31 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                                     <div className="text-xs font-mono text-slate-300">Scanning...</div>
                                 </div>
                             </div>
+                            
+                            {/* Loading State for Silver */}
+                            {isLoading && (
+                                <div className="mt-2 text-[12px] text-slate-500 font-bold animate-pulse flex items-center justify-center gap-1">
+                                    <Loader2 className="w-3 h-3 animate-spin" /> AI Analyzing Document...
+                                </div>
+                            )}
+                            
+                            {/* Success State for Silver */}
+                            {generatedNullifier && !isLoading && (
+                                <div className="mt-2 text-[12px] text-green-600 font-bold flex items-center justify-center gap-1 animate-in fade-in">
+                                    <CheckCircle className="w-3 h-3" />
+                                    AI Verified & Receipt Locked
+                                </div>
+                            )}
                         </div>
                     )}
 
                     {verificationType && !verificationFile && !isLoading && (
-                        <p className="text-[12px] text-red-500 mt-2 font-medium">Please upload a document to proceed.</p>
+                        <p className="text-[12px] text-slate-400 mt-2 font-medium text-center">Please upload a document to proceed.</p>
                     )}
                 </div>
 
                 {/* 4. TOGGLES */}
                 <div className="space-y-4 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                    {/* Anonymity Toggle */}
                     <div className="flex items-center justify-between">
                         <div>
                             <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -357,7 +397,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         </label>
                     </div>
                     <div className="h-px bg-slate-200" />
-                    {/* Incentive Disclosure */}
                     <div className="flex items-center justify-between">
                         <div>
                             <span className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -376,13 +415,15 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         </label>
                     </div>
                 </div>
+
                 {/* 5. SUBMIT BUTTON */}
                 <button
                     onClick={handleSubmit}
                     disabled={!isValid || isLoading}
                     className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                    {isLoading ? "Posting Review..." : "Submit Review"}
+                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin"/> : null}
+                    {isLoading ? "Processing..." : "Submit Review"}
                 </button>
             </div>
         </div>
