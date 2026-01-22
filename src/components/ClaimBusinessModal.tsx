@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Lock, Code, Check } from "lucide-react";
-import PostalMime from 'postal-mime'; 
+import PostalMime from 'postal-mime';
 
 interface Props {
     isOpen: boolean;
@@ -120,7 +120,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             const dkimHeaders = email.headers.filter(h => h.key.toLowerCase() === 'dkim-signature');
 
             for (const header of dkimHeaders) {
-                const val = header.value as string; 
+                const val = header.value as string;
                 if (val.includes(`d=${senderDomain}`) || val.includes(`d=${detectedMethod === 'stripe' ? 'stripe.com' : 'paypal.com'}`)) {
                     const s = extractSelector(val);
                     if (s) {
@@ -189,7 +189,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                     receipt_identifier_string: activeMethods.includes('domain') ? customIdentifier : null,
                     stripe_merchant_id: activeMethods.includes('stripe') ? stripeId : null,
                     paypal_merchant_email: activeMethods.includes('paypal') ? paypalEmail : null,
-                    
+
                     // NEW FIELDS FOR VERIFICATION
                     status: status,
                     is_verified: isInstantVerified,
@@ -234,7 +234,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 </button>
 
                 <h2 className="text-2xl font-bold text-slate-900 mb-2">Claim Business</h2>
-                
+
                 {/* 4 STEPS PROGRESS BAR */}
                 <div className="flex items-center gap-2 mb-6">
                     {[1, 2, 3, 4].map(i => (
@@ -284,14 +284,13 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                         </div>
 
                         <div className="space-y-3">
-                            
+
                             {/* OPTION 1: EMAIL MATCH */}
                             <button
                                 onClick={() => setOwnershipMethod('email')}
                                 disabled={!isEmailMatch()}
-                                className={`w-full p-4 border-2 rounded-xl text-left transition-all relative ${
-                                    ownershipMethod === 'email' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
-                                } ${!isEmailMatch() ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all relative ${ownershipMethod === 'email' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                    } ${!isEmailMatch() ? 'opacity-60 cursor-not-allowed' : ''}`}
                             >
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
@@ -317,9 +316,8 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                             {/* OPTION 2: DNS TXT */}
                             <button
                                 onClick={() => setOwnershipMethod('dns')}
-                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
-                                    ownershipMethod === 'dns' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
-                                }`}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${ownershipMethod === 'dns' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                    }`}
                             >
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
@@ -346,9 +344,8 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                             {/* OPTION 3: META TAG */}
                             <button
                                 onClick={() => setOwnershipMethod('meta')}
-                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
-                                    ownershipMethod === 'meta' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
-                                }`}
+                                className={`w-full p-4 border-2 rounded-xl text-left transition-all ${ownershipMethod === 'meta' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                                    }`}
                             >
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
@@ -374,9 +371,9 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
 
                         <div className="flex gap-3 pt-2">
                             <button onClick={() => setStep(1)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
-                            <button 
-                                onClick={() => setStep(3)} 
-                                disabled={!ownershipMethod} 
+                            <button
+                                onClick={() => setStep(3)}
+                                disabled={!ownershipMethod}
                                 className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50"
                             >
                                 Next: Receipt Setup
@@ -389,7 +386,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 {step === 3 && (
                     <div className="space-y-5 animate-in fade-in slide-in-from-right-4">
                         <p className="text-xs font-bold text-indigo-600 uppercase tracking-wide">Step 3/4: Receipt Configuration</p>
-                        
+
                         <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-blue-900">
                             <div className="flex items-start gap-3">
                                 <ReceiptText className="w-6 h-6 shrink-0 text-blue-600" />
@@ -500,7 +497,12 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
 
                         <div className="flex gap-3 pt-2 mt-4">
                             <button onClick={() => setStep(2)} className="flex-1 py-3 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl">Back</button>
-                            <button onClick={() => setStep(4)} disabled={activeMethods.length === 0} className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
+                            <button onClick={() => setStep(4)} disabled={
+                                activeMethods.length === 0 ||
+                                (activeMethods.includes('domain') && !dkimSelector) ||
+                                (activeMethods.includes('stripe') && !stripeId) ||
+                                (activeMethods.includes('paypal') && !paypalEmail)
+                            } className="flex-1 py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
                                 Next: Compliance
                             </button>
                         </div>
@@ -550,7 +552,27 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
                                 />
                                 <div className="text-sm text-slate-700">
-                                    I have read and agree to the Terms of Service and Privacy Policy.
+                                    I have read and agree to the{" "}
+                                    <a
+                                        href="https://validhub.net/terms"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-indigo-600 hover:underline font-bold"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        Terms of Service
+                                    </a>{" "}
+                                    and{" "}
+                                    <a
+                                        href="https://validhub.net/privacy"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-indigo-600 hover:underline font-bold"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        Privacy Policy
+                                    </a>
+                                    .
                                 </div>
                             </label>
                         </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import ClaimBusinessModal from "./ClaimBusinessModal";
-// Imported Views
+import PendingVerification from "./dashboard/PendingVerification";
 import DashboardView from "./dashboard/views/DashboardView";
 import AnalyticsView from "./dashboard/views/AnalyticsView";
 import ReportsView from "./dashboard/views/ReportsView";
@@ -33,6 +33,8 @@ export interface BusinessData {
   total_reviews_count: number;
   gold_reviews_count: number;
   silver_reviews_count: number;
+  status: string; 
+  verification_token?: string; 
 }
 
 export default function BusinessDashboard() {
@@ -54,7 +56,8 @@ export default function BusinessDashboard() {
           .select(`
             businesses (
               id, name, logo, domain, plan_tier, created_at, 
-              overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count
+              overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count,
+              status, verification_token  
             )
           `)
           .eq('profile_id', user.id)
@@ -117,6 +120,17 @@ export default function BusinessDashboard() {
           </button>
         </div>
       );
+    }
+
+    // --- 2. PENDING VERIFICATION STATE (Use New Component) ---
+    if (business.status === 'pending_verification') {
+        return (
+            <PendingVerification 
+                businessId={business.id}
+                businessName={business.name}
+                verificationToken={business.verification_token || ""}
+            />
+        );
     }
 
     // Routing logic
