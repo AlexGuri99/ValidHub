@@ -74,10 +74,10 @@ export default function PendingVerification({ businessId, businessName, verifica
                     </div>
                     <div className="text-xs text-slate-500 space-y-2">
                         <div className="flex justify-between">
-                            <span>Type:</span> <span className="font-mono text-slate-700">TXT</span>
+                            <span>Type:</span> <span className="font-mono text-slate-700"><code>TXT</code></span>
                         </div>
                         <div className="flex justify-between">
-                            <span>Host:</span> <span className="font-mono text-slate-700">@</span>
+                            <span>Host:</span> <span className="font-mono text-slate-700"><code>@</code></span>
                         </div>
                         <div>
                             <span className="block mb-1">Value:</span>

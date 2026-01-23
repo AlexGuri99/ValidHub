@@ -3,6 +3,8 @@
 import OpenAI from "openai";
 import SHA256 from "crypto-js/sha256";
 
+console.log("--- ANALYZE DOCUMENT INIT ---");
+
 const openai = new OpenAI({
   baseURL: "https://openrouter.ai/api/v1",
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -13,62 +15,58 @@ const openai = new OpenAI({
 });
 
 export async function analyzeDocument(formData: FormData) {
+  console.log("--> ACTION STARTED: analyzeDocument");
+
   const file = formData.get("file") as File;
   const salt = formData.get("salt") as string;
 
-  if (!file || !salt) {
-    return { 
-      isForged: true, 
-      confidenceScore: 0, 
-      extractedEmailHash: null,
-      // FIX 1: Added missing required property
-      extractedMetadata: {}, 
-      reasoning: ["Missing file or salt configuration"] 
-    };
-  }
+  if (!file) return createErrorResult("Missing file");
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
-  const base64Image = buffer.toString("base64");
-  const dataUrl = `data:${file.type};base64,${base64Image}`;
+  const base64Content = buffer.toString("base64");
+  
+  // Gemini requires strict MIME types for PDF
+  const mimeType = file.type === 'application/pdf' ? 'application/pdf' : file.type;
+  const dataUrl = `data:${mimeType};base64,${base64Content}`;
+
+  console.log(`📄 Processing with Gemini 3: ${file.name} (${mimeType})`);
 
   try {
     const response = await openai.chat.completions.create({
-      model: "openai/gpt-4o-2024-08-06", 
+      // 👇 UPDATED MODEL ID FOR 2026
+      model: "google/gemini-3-flash-preview", 
       response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
-          content: `You are a forensic document analyst API. 
-          Analyze the attached invoice image/PDF for authenticity.
+          content: `You are a forensic document analyst. 
+          Analyze the attached document (PDF or Image).
           
-          TASK 1: VISUAL INTEGRITY
-          - Scan for mismatched fonts, pixel grid anomalies, or "perfect" synthetic generation artifacts.
-          - Assign a confidence score (0-100) where 100 is "Definitely Real" and 0 is "Definitely Fake".
+          TASK:
+          1. Extract the "Billed To" email address.
+          2. Extract metadata (Merchant, Date, Amount, Invoice ID).
+          3. Check for signs of digital forgery.
           
-          TASK 2: DATA EXTRACTION
-          - Extract metadata: 'merchant', 'date', 'total_amount', 'invoice_id'.
-          - CRITICAL: Extract the 'BILLED TO' email address. Look for "To:", "Bill To:", or email patterns.
-          
-          OUTPUT JSON FORMAT:
+          RETURN JSON:
           {
             "is_forged": boolean,
-            "integrity_score": number,
+            "integrity_score": number (0-100),
             "extracted_email": string | null,
-            "metadata": {
-               "merchant": string,
-               "date": string,
-               "amount": string,
-               "invoice_id": string
-            },
-            "reasoning": [string]
+            "metadata": { "merchant": "", "date": "", "amount": "", "invoice_id": "" },
+            "reasoning": ["string"]
           }`
         },
         {
           role: "user",
           content: [
             { type: "text", text: "Analyze this document." },
-            { type: "image_url", image_url: { url: dataUrl } }
+            { 
+                type: "image_url", 
+                image_url: { 
+                    url: dataUrl 
+                } 
+            }
           ]
         }
       ]
@@ -76,6 +74,8 @@ export async function analyzeDocument(formData: FormData) {
 
     const content = response.choices[0].message.content;
     if (!content) throw new Error("No content received from AI");
+
+    console.log("✅ AI Response:", content.substring(0, 50) + "...");
 
     const result = JSON.parse(content);
 
@@ -89,7 +89,6 @@ export async function analyzeDocument(formData: FormData) {
       isForged: result.is_forged || result.integrity_score < 85,
       confidenceScore: result.integrity_score || 0,
       extractedEmailHash: emailHash,
-      // FIX 2: Using || undefined instead of || null to match optional interface types
       extractedMetadata: {
         merchant: result.metadata?.merchant || undefined,
         date: result.metadata?.date || undefined,
@@ -99,14 +98,21 @@ export async function analyzeDocument(formData: FormData) {
       reasoning: result.reasoning || []
     };
 
-  } catch (error) {
-    console.error("OpenRouter Analysis Failed:", error);
+  } catch (error: any) {
+    console.error("💥 AI Analysis Failed:", error);
+    if(error?.response) console.error("Provider Error:", error.response.data);
+    
+    // Fallback error if model is completely unavailable
+    return createErrorResult("AI Service Unavailable (Model Deprecated)");
+  }
+}
+
+function createErrorResult(reason: string) {
     return { 
         isForged: true, 
         confidenceScore: 0, 
         extractedEmailHash: null, 
         extractedMetadata: {}, 
-        reasoning: ["AI Service Unavailable"] 
+        reasoning: [reason] 
     };
-  }
 }
