@@ -121,8 +121,11 @@ export default function PendingVerification({ businessId, businessName, verifica
                 </div>
             )}
             
-            <p className="text-xs text-slate-400 mt-2">
+            <p className="text-xs text-black-400">
                 DNS changes can take up to 24 hours to propagate, but usually happen in minutes.
+            </p>
+            <p className="text-sm text-black-400">
+                If verification takes <b>longer than 24 hours</b>, please email contact@validhub.net for assistance.
             </p>
         </div>
     </div>

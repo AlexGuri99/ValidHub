@@ -6,14 +6,14 @@ import ClaimBusinessModal from "./ClaimBusinessModal";
 import PendingVerification from "./dashboard/PendingVerification";
 import DashboardView from "./dashboard/views/DashboardView";
 import AnalyticsView from "./dashboard/views/AnalyticsView";
-import ReportsView from "./dashboard/views/ReportsView";
+import ReviewsManager from "./dashboard/ReviewsManager";
 import BillingView from "./dashboard/views/BillingView";
 import SeatsSettings from "./dashboard/SeatsSettings";
 
 import {
   LayoutDashboard,
   BarChart3,
-  FileText,
+  Bell,
   CreditCard,
   Settings,
   LogOut,
@@ -43,6 +43,8 @@ export default function BusinessDashboard() {
   const [business, setBusiness] = useState<BusinessData | null>(null);
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
 
+  const [unreadCount, setUnreadCount] = useState(0); //Red dot
+
   const supabase = createClient();
 
   useEffect(() => {
@@ -64,8 +66,16 @@ export default function BusinessDashboard() {
           .maybeSingle();
 
         if (data && data.businesses) {
-          // @ts-ignore
-          setBusiness(data.businesses);
+          const businessData = Array.isArray(data.businesses) ? data.businesses[0] : data.businesses;
+          setBusiness(businessData);
+          // 2. 👇 Fetch Unread Reviews Count (For Red Dot)
+          const { count } = await supabase
+            .from('reviews')
+            .select('*', { count: 'exact', head: true })
+            .eq('business_id', businessData.id)
+            .eq('viewed', false); // Only count unviewed
+          
+          setUnreadCount(count || 0);
         }
       } catch (error) {
         console.error("Error:", error);
@@ -81,10 +91,20 @@ export default function BusinessDashboard() {
     window.location.reload();
   };
 
+  // 👇 Function to clear dot when tab is clicked
+  const handleTabChange = (tabName: string) => {
+    setActiveTab(tabName);
+    if (tabName === "Notifications") {
+      // We don't clear unreadCount immediately so the user sees the "New" badges in the list first.
+      // The ReviewsManager component will handle marking them as read.
+      setUnreadCount(0); 
+    }
+  };
+
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Analytics", icon: BarChart3 },
-    { name: "Reports", icon: FileText },
+    { name: "Notifications", icon: Bell, badge: unreadCount > 0 },
     { name: "Billing", icon: CreditCard },
     { name: "Settings", icon: Settings },
   ];
@@ -139,8 +159,8 @@ export default function BusinessDashboard() {
         return <DashboardView business={business} />;
       case "Analytics":
         return <AnalyticsView businessId={business.id} />;
-      case "Reports":
-        return <ReportsView />;
+      case "Notifications":
+        return <ReviewsManager businessId={business.id} />;
       case "Billing":
         return <BillingView />;
       case "Settings":
@@ -171,6 +191,10 @@ export default function BusinessDashboard() {
                   >
                     <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
                     {item.name}
+                  {/* 👇 Red Dot Badge */}
+                    {item.badge && (
+                        <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
+                    )}
                   </button>
                 );
               })}

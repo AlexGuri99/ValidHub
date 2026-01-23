@@ -4,7 +4,6 @@ import Link from "next/link";
 import { 
   Globe, Star, ShieldCheck, UserCheck, Activity, Calendar, ExternalLink 
 } from "lucide-react";
-import ReviewsManager from "../ReviewsManager";
 
 // Define the type locally or import from a shared types file
 interface BusinessData {
@@ -140,11 +139,6 @@ export default function DashboardView({ business }: DashboardViewProps) {
           <div className="text-3xl font-black text-slate-900">{business.silver_reviews_count}</div>
           <p className="text-xs text-slate-400 mt-1 font-medium">AI Document Analysis</p>
         </div>
-      </div>
-
-      {/* 3. REVIEWS MANAGER (Embedded Here) */}
-      <div className="pt-4 border-t border-slate-100">
-         <ReviewsManager businessId={business.id} />
       </div>
 
     </div>

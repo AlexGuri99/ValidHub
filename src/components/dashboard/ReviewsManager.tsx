@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { MessageSquare, Reply, CheckCircle, Loader2, Star } from "lucide-react";
+import { MessageSquare, Reply, Star, Loader2 } from "lucide-react";
 import { replyToReview } from "@/app/actions/replyToReview";
 
 interface Props {
@@ -13,7 +13,6 @@ interface Props {
 const formatDate = (dateString: string) => {
   if (!dateString) return "";
   const date = new Date(dateString);
-  // Use UTC to ensure consistency across server/client timezones
   const day = date.getUTCDate();
   const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
   const year = date.getUTCFullYear();
@@ -42,7 +41,22 @@ export default function ReviewsManager({ businessId }: Props) {
             .eq('business_id', businessId)
             .order('created_at', { ascending: false });
         
-        if (data) setReviews(data);
+        if (data) {
+            setReviews(data);
+
+            // 👇 LOGIC: Identify unviewed reviews and mark them as read in DB
+            const unviewedIds = data.filter((r: any) => !r.viewed).map((r: any) => r.id);
+            
+            if (unviewedIds.length > 0) {
+                // We fire this update silently. The UI still shows "NEW" because 
+                // we set the state with the original data where viewed=false.
+                // Next time they refresh, the badge will be gone.
+                await supabase
+                    .from('reviews')
+                    .update({ viewed: true })
+                    .in('id', unviewedIds);
+            }
+        }
         setLoading(false);
     };
 
@@ -83,7 +97,14 @@ export default function ReviewsManager({ businessId }: Props) {
             ) : (
                 <div className="space-y-4">
                     {reviews.map((review) => (
-                        <div key={review.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <div key={review.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                            
+                            {/* 👇 NEW BADGE */}
+                            {!review.viewed && (
+                                <div className="absolute top-0 right-0 bg-red-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl shadow-sm z-10 pointer-events-none">
+                                    NEW
+                                </div>
+                            )}
                             
                             {/* Review Header */}
                             <div className="flex justify-between items-start mb-4">
@@ -107,7 +128,6 @@ export default function ReviewsManager({ businessId }: Props) {
                                                     <Star key={i} className={`w-3 h-3 ${i < review.rating ? "fill-current" : "text-slate-200"}`} />
                                                 ))}
                                             </div>
-                                            {/* FIX 1: Creation Date */}
                                             <span className="text-xs text-slate-400 ml-2">
                                                 {formatDate(review.created_at)}
                                             </span>
@@ -130,7 +150,6 @@ export default function ReviewsManager({ businessId }: Props) {
                                         <div className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-bold rounded uppercase tracking-wider">
                                             Your Reply
                                         </div>
-                                        {/* FIX 2: Reply Date */}
                                         <span className="text-xs text-slate-400">
                                             {formatDate(review.replied_at)}
                                         </span>
