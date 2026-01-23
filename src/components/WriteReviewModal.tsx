@@ -6,8 +6,16 @@ import { processEmailVerification } from "@/utils/zkIdentity";
 import { processSilverVerification } from "@/utils/silverIdentity";
 import { analyzeDocument } from "@/app/actions/analyzeDocument";
 import { checkReceiptStatus } from "@/app/actions/checkReceipt";
+import { createPortal } from "react-dom";
 import { createClient } from "@/utils/supabase/client";
 import { Loader2, UploadCloud, CheckCircle, AlertTriangle } from "lucide-react";
+import { Afacad_Flux } from "next/font/google"; // 👈 IMPORT FONT
+
+// 👇 1. INITIALIZE FONT OUTSIDE THE COMPONENT
+const afacad = Afacad_Flux({
+    subsets: ["latin"],
+    weight: ["400", "500", "600", "700", "800", "900"],
+});
 
 export interface BusinessData {
     id: string;
@@ -42,8 +50,10 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
     const [generatedNullifier, setGeneratedNullifier] = useState<string | undefined>(undefined);
 
     const supabase = createClient();
+    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
+        setMounted(true);
         const getUser = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (user?.email) setCurrentUserEmail(user.email);
@@ -63,7 +73,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
         try {
             let nullifierResult: string | undefined;
 
-            // --- GOLD FLOW ---
             if (verificationType === 'gold') {
                 const config = {
                     expectedDomain: business.receipt_sender_domain || business.domain, 
@@ -80,15 +89,12 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                 );
 
                 if (!result.isValid || !result.nullifier) {
-                    // STOP & SHOW ERROR (Do not throw)
                     setError(result.error || "Gold Verification failed.");
                     setVerificationFile(null);
                     return; 
                 }
                 nullifierResult = result.nullifier;
             }
-
-            // --- SILVER FLOW ---
             else if (verificationType === 'silver') {
                 const result = await processSilverVerification(
                     file,
@@ -98,7 +104,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                 );
 
                 if (!result.isValid || !result.nullifier) {
-                    // STOP & SHOW ERROR (Do not throw)
                     setError(result.error || "Silver Verification failed.");
                     setVerificationFile(null);
                     return;
@@ -106,12 +111,10 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                 nullifierResult = result.nullifier;
             }
 
-            // --- COMMON: SERVER CHECK ---
             if (nullifierResult) {
                 const status = await checkReceiptStatus(nullifierResult);
                 
                 if (!status.available) {
-                    // STOP & SHOW ERROR (Do not throw)
                     setError(status.error || "This receipt has already been used.");
                     setVerificationFile(null);
                     setGeneratedNullifier(undefined);
@@ -164,7 +167,7 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
         }
     };
 
-    if (!isOpen) return null;
+    if (!isOpen || !mounted) return null;
 
     const isValid = 
         rating > 0 && 
@@ -174,13 +177,14 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
         isIncentivized === true && 
         (verificationType === 'gold' ? !!generatedNullifier : true);
 
-    return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    return createPortal(
+        // 👇 2. APPLY FONT CLASS HERE & USE HIGH Z-INDEX
+        <div className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 ${afacad.className}`}>
             <div 
                 onClick={onClose} 
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
             />
-            <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+            <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <div className="flex justify-between items-center mb-4">
                     <h3 className="text-xl font-bold text-slate-900">Review {business.name}</h3>
                     <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
@@ -247,7 +251,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         Verification Layer <span className="text-red-500">*</span>
                     </h4>
 
-                    {/* --- MOVED ERROR UI HERE --- */}
                     {error && (
                         <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm font-bold rounded-xl border border-red-100 flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
                             <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -255,7 +258,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         </div>
                     )}
 
-                    {/* Verification Tabs */}
                     <div className="flex gap-2 mb-4">
                         <button
                             onClick={() => { setVerificationType('gold'); setVerificationFile(null); setGeneratedNullifier(undefined); setError(null); }}
@@ -279,7 +281,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         </button>
                     </div>
 
-                    {/* GOLD: ZK Email */}
                     {verificationType === 'gold' && (
                         <div className="bg-yellow-50/50 border border-yellow-200 rounded-xl p-4 animate-in fade-in zoom-in-95 duration-200">
                             <p className="text-xs text-slate-600 mb-3 leading-relaxed">
@@ -307,18 +308,16 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                         </div>
                     )}
 
-                    {/* SILVER: AI Upload */}
                     {verificationType === 'silver' && (
                         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 animate-in fade-in zoom-in-95 duration-200 space-y-3">
                             <p className="text-xs text-slate-600">
                                 Upload an <b>original PDF invoice</b>. Our AI forensically verifies it matches your email <b>{currentUserEmail}</b>.
                             </p>
                             
-                            {/* File Upload Area */}
                             <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-white transition-colors cursor-pointer relative group">
                                 <input 
                                     type="file" 
-                                    accept="application/pdf" // Strict PDF only
+                                    accept="application/pdf"
                                     onChange={(e) => {
                                         if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
                                     }}
@@ -342,14 +341,12 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                                 </div>
                             </div>
                             
-                            {/* Loading State for Silver */}
                             {isLoading && (
                                 <div className="mt-2 text-[12px] text-slate-500 font-bold animate-pulse flex items-center justify-center gap-1">
                                     <Loader2 className="w-3 h-3 animate-spin" /> AI Analyzing Document...
                                 </div>
                             )}
                             
-                            {/* Success State for Silver */}
                             {generatedNullifier && !isLoading && (
                                 <div className="mt-2 text-[12px] text-green-600 font-bold flex items-center justify-center gap-1 animate-in fade-in">
                                     <CheckCircle className="w-3 h-3" />
@@ -413,6 +410,7 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                     {isLoading ? "Processing..." : "Submit Review"}
                 </button>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
