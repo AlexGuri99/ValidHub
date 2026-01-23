@@ -66,7 +66,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
     return (
         <>
-            <header className="fixed top-6 left-0 right-0 z-50 px-4 sm:px-8">
+            <header className="fixed top-6 left-0 right-0 z-[100] px-4 sm:px-8">
                 <div className="max-w-7xl mx-auto bg-black/60 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl px-8 py-4 flex items-center justify-between">
                     {/* LEFT: Logo */}
                     <Link href="/" className="flex items-center space-x-3 min-w-max hover:opacity-80 transition-opacity">

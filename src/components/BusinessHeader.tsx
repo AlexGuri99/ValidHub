@@ -49,7 +49,7 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
 
     return (
         <>
-            <header className="fixed top-6 left-0 right-0 z-50 px-4 sm:px-8">
+            <header className="fixed top-6 left-0 right-0 z-[100] px-4 sm:px-8">
                 <div className="max-w-7xl mx-auto bg-slate-900/95 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl px-8 py-4 flex items-center justify-between">
                     
                     {/* LEFT: Logo */}

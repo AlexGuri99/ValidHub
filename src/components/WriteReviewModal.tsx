@@ -341,22 +341,6 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
                                     )}
                                 </div>
                             </div>
-
-                            {/* Metadata Extraction Preview */}
-                            <div className="grid grid-cols-3 gap-2 mt-2 opacity-50 pointer-events-none grayscale">
-                                <div className="bg-white border border-slate-200 p-2 rounded text-center">
-                                    <div className="text-[10px] text-slate-400 uppercase font-bold">Order ID</div>
-                                    <div className="text-xs font-mono text-slate-300">Scanning...</div>
-                                </div>
-                                <div className="bg-white border border-slate-200 p-2 rounded text-center">
-                                    <div className="text-[10px] text-slate-400 uppercase font-bold">Merchant</div>
-                                    <div className="text-xs font-mono text-slate-300">Scanning...</div>
-                                </div>
-                                <div className="bg-white border border-slate-200 p-2 rounded text-center">
-                                    <div className="text-[10px] text-slate-400 uppercase font-bold">Date</div>
-                                    <div className="text-xs font-mono text-slate-300">Scanning...</div>
-                                </div>
-                            </div>
                             
                             {/* Loading State for Silver */}
                             {isLoading && (

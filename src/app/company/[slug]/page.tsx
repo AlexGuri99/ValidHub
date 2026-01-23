@@ -141,7 +141,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 
                 {/* Link */}
                 <a
-                  href={`https://${company.domain}`}
+                  href={`${company.domain}`}
                   target="_blank"
                   className="hover:text-blue-600 transition-colors flex items-center gap-1.5 font-medium text-slate-500 text-sm"
                 >
@@ -203,7 +203,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 </div>
               )}
               <div className="mt-6 pt-6 border-t border-slate-100">
-                <a href={`https://${company.domain}`} target="_blank" className="block w-full text-center py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
+                <a href={`${company.domain}`} target="_blank" className="block w-full text-center py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
                   Visit Website
                 </a>
               </div>
