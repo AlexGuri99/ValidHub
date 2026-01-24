@@ -45,6 +45,7 @@ export async function signup(formData: FormData, role: 'consumer' | 'business' =
   const supabase = await createClient();
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const redirectUrl = formData.get("redirectUrl") as string;
   
   const emailPrefix = email.split("@")[0].replace(/[^a-zA-Z0-9]/g, ""); 
   const randomSuffix = Math.floor(1000 + Math.random() * 9000); 
@@ -54,6 +55,7 @@ export async function signup(formData: FormData, role: 'consumer' | 'business' =
     email,
     password,
     options: {
+      emailRedirectTo: redirectUrl,
       data: {
         username: generatedUsername,
         avatar_url: "",

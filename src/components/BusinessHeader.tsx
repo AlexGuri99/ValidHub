@@ -114,7 +114,7 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
                                     Sign In
                                 </button>
                                 <button className="px-5 py-2 text-normal font-bold text-white bg-indigo-600 border border-indigo-500/50 rounded-xl shadow-lg shadow-indigo-500/20 hover:bg-indigo-500 transition-all active:scale-95">
-                                    Book a Demo
+                                    Watch a Demo
                                 </button>
                             </>
                         )}

@@ -10,6 +10,7 @@ interface Props {
         id: string;
         name: string;
         domain: string;
+        slug: string;
         plan_tier: string;
         overall_rating: number;
         total_reviews_count: number;
@@ -56,7 +57,7 @@ export default function WidgetsView({ business }: Props) {
 
     // --- 1. STATIC BADGE CODE GENERATOR ---
     const generateBadgeCode = (type: 'minimal-free' | 'minimal-lite' | 'dark-lite') => {
-        return `<a href="https://validhub.net/review/${business.domain}" target="_blank" rel="noopener">
+        return `<a href="https://validhub.net/review/${business.slug}" target="_blank" rel="noopener">
   <img src="${SERVER_URL}/badges/${business.id}/${type}.svg" alt="${business.name} Verified Reviews" />
 </a>`;
     };

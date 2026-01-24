@@ -29,6 +29,7 @@ export interface BusinessData {
   name: string;
   logo: string | null;
   domain: string;
+  slug: string;
   plan_tier: string;
   created_at: string;
   overall_rating: number;
@@ -59,7 +60,7 @@ export default function BusinessDashboard() {
           .from('business_admins')
           .select(`
             businesses (
-              id, name, logo, domain, plan_tier, created_at, 
+              id, name, logo, domain,slug, plan_tier, created_at, 
               overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count,
               status, verification_token  
             )
