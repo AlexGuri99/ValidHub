@@ -4,37 +4,36 @@ import type { NextRequest } from "next/server";
 export const config = {
   matcher: [
     /*
-     * Match all paths except for:
-     * 1. /api routes
-     * 2. /_next (static files, CSS, JS, Images)
-     * 3. /_static (inside /public)
-     * 4. all root files inside /public (e.g. /favicon.ico, /robots.txt)
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - public files (images, svg, etc)
      */
-    "/((?!api/|_next/|_static/|_vercel|[\\w-]+\\.\\w+).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
 
-export default async function middleware(req: NextRequest) {
+export default function middleware(req: NextRequest) {
   const url = req.nextUrl;
-  
-  // Get hostname (e.g. 'validhub.net' or 'business.validhub.net')
   const hostname = req.headers.get("host") || "";
 
-  // Define your domains (Adjust these if testing on localhost)
-  // const currentHost = hostname.replace(".localhost:3000", ""); // For local testing
-  // const currentHost = hostname.replace(".validhub.net", "");   // For production
-
-  // --- SUBDOMAIN LOGIC ---
-  // If the user visits "business.validhub.net"
-  if (hostname.startsWith("business.")) {
-    // Rewrite the URL to point to the `/business` folder in your 'app' directory
-    url.pathname = `/business${url.pathname}`;
-    return NextResponse.rewrite(url);
+  // 🛑 CRITICAL SAFETY CHECK:
+  // Ensure we never rewrite build files or assets, even if the matcher misses them.
+  // This prevents the "Big Logo / 404 CSS" issue.
+  if (url.pathname.startsWith('/_next') || url.pathname.includes('.')) {
+    return NextResponse.next();
   }
 
-  // --- ROOT DOMAIN LOGIC ---
-  // If the user visits "validhub.net", just let it pass through normal routing
-  // (Next.js handles the folders in 'app' automatically)
-  
+  // --- SUBDOMAIN LOGIC ---
+  if (hostname.startsWith("business.")) {
+    // Only rewrite if we aren't already on the correct path to avoid loops
+    if (!url.pathname.startsWith('/business')) {
+        url.pathname = `/business${url.pathname}`;
+        return NextResponse.rewrite(url);
+    }
+  }
+
   return NextResponse.next();
 }
