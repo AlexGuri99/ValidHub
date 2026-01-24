@@ -9,6 +9,7 @@ import AnalyticsView from "./dashboard/views/AnalyticsView";
 import ReviewsManager from "./dashboard/ReviewsManager";
 import BillingView from "./dashboard/views/BillingView";
 import SeatsSettings from "./dashboard/SeatsSettings";
+import WidgetsView from "./dashboard/views/WidgetsView";
 
 import {
   LayoutDashboard,
@@ -18,7 +19,8 @@ import {
   Settings,
   LogOut,
   Building2,
-  Plus
+  Plus,
+  Layers
 } from "lucide-react";
 
 // Types
@@ -33,8 +35,8 @@ export interface BusinessData {
   total_reviews_count: number;
   gold_reviews_count: number;
   silver_reviews_count: number;
-  status: string; 
-  verification_token?: string; 
+  status: string;
+  verification_token?: string;
 }
 
 export default function BusinessDashboard() {
@@ -74,7 +76,7 @@ export default function BusinessDashboard() {
             .select('*', { count: 'exact', head: true })
             .eq('business_id', businessData.id)
             .eq('viewed', false); // Only count unviewed
-          
+
           setUnreadCount(count || 0);
         }
       } catch (error) {
@@ -97,7 +99,7 @@ export default function BusinessDashboard() {
     if (tabName === "Notifications") {
       // We don't clear unreadCount immediately so the user sees the "New" badges in the list first.
       // The ReviewsManager component will handle marking them as read.
-      setUnreadCount(0); 
+      setUnreadCount(0);
     }
   };
 
@@ -105,6 +107,7 @@ export default function BusinessDashboard() {
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Analytics", icon: BarChart3 },
     { name: "Notifications", icon: Bell, badge: unreadCount > 0 },
+    { name: "Widgets", icon: Layers },
     { name: "Billing", icon: CreditCard },
     { name: "Settings", icon: Settings },
   ];
@@ -144,13 +147,13 @@ export default function BusinessDashboard() {
 
     // --- 2. PENDING VERIFICATION STATE (Use New Component) ---
     if (business.status === 'pending_verification') {
-        return (
-            <PendingVerification 
-                businessId={business.id}
-                businessName={business.name}
-                verificationToken={business.verification_token || ""}
-            />
-        );
+      return (
+        <PendingVerification
+          businessId={business.id}
+          businessName={business.name}
+          verificationToken={business.verification_token || ""}
+        />
+      );
     }
 
     // Routing logic
@@ -161,6 +164,8 @@ export default function BusinessDashboard() {
         return <AnalyticsView businessId={business.id} />;
       case "Notifications":
         return <ReviewsManager businessId={business.id} />;
+      case "Widgets":
+        return <WidgetsView business={business} />;
       case "Billing":
         return <BillingView />;
       case "Settings":
@@ -191,9 +196,9 @@ export default function BusinessDashboard() {
                   >
                     <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
                     {item.name}
-                  {/* 👇 Red Dot Badge */}
+                    {/* 👇 Red Dot Badge */}
                     {item.badge && (
-                        <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
+                      <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
                     )}
                   </button>
                 );

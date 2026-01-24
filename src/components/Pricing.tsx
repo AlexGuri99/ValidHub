@@ -63,7 +63,7 @@ const plans = [
       "Unlimited User Seats",
       "3,000 email invites / mo",
       "Custom CSS Widgets and Badges",
-      "Competitor Analysis",
+      "Buyer Intent",
       "Priority Exclusive Support",
     ],
     cta: "Start Advanced",
