@@ -158,6 +158,16 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
         try {
             if (!currentUser) throw new Error("You must be logged in.");
 
+            let logoUrl = null;
+            try {
+                const urlStr = domain.startsWith('http') ? domain : `https://${domain}`;
+                const hostname = new URL(urlStr).hostname;
+                // Use Google's service to get a 128px icon
+                logoUrl = `https://www.google.com/s2/favicons?domain=${hostname}&sz=128`;
+            } catch (e) {
+                console.log("Could not generate favicon", e);
+            }
+
             // Logic: Determine Receipt Sender Domain
             let primaryReceiptDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
@@ -175,11 +185,15 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             const isInstantVerified = ownershipMethod === 'email' && isEmailMatch();
             const status = isInstantVerified ? 'active' : 'pending_verification';
 
+            const slug = domain.toLowerCase().trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
+
             const { data: businessData, error: businessError } = await supabase
                 .from('businesses')
                 .insert({
                     name,
                     domain,
+                    slug,
+                    logo: logoUrl,
                     description,
                     contact_email: contactEmail,
                     plan_tier: 'free',

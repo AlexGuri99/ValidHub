@@ -24,9 +24,9 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
     };
 
     const tabs = [
-        { name: 'Resources', href: '#' },
+        { name: 'Company', href: '#company' },
         { name: 'Pricing', href: '#pricing' },
-        { name: 'Company', href: '#' },
+        { name: 'Resources', href: '#' },
     ];
 
     const handleNavClick = (name: string, href: string) => {

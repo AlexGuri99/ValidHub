@@ -227,7 +227,7 @@ export default function BusinessHome() {
                     </div>
 
                     {/* 2. WHY PARTNER SECTION */}
-                    <div className="w-full bg-white border-t border-slate-100 py-20 flex-grow">
+                    <div id="company" className="w-full bg-white border-t border-slate-100 py-20 flex-grow">
                         <div className="max-w-7xl mx-auto px-6 sm:px-8">
 
                             <div className="text-center max-w-2xl mx-auto mb-16">
