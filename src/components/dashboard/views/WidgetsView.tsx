@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Copy, Lock, Check, ShieldCheck, LayoutTemplate, Code, Settings } from "lucide-react";
 import Link from "next/link";
+import WidgetConfigModal from "../WidgetConfigModal";
 
 interface Props {
     business: {
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function WidgetsView({ business }: Props) {
+    const [isConfigOpen, setIsConfigOpen] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [widgetTheme, setWidgetTheme] = useState<'light' | 'dark'>('light');
     const [accentColor, setAccentColor] = useState('#4F46E5');
@@ -36,7 +38,7 @@ export default function WidgetsView({ business }: Props) {
     };
 
     // --- HELPER: Render Dynamic Stars ---
-    const renderStars = (rating: number, className: string = "w-3 h-3 text-yellow-400", emptyClassName: string = "text-slate-200") => {
+    const renderStars = (rating: number, className: string = "w-4 h-4 text-yellow-400", emptyClassName: string = "text-slate-200") => {
         return (
             <div className="flex gap-0.5">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -114,12 +116,13 @@ export default function WidgetsView({ business }: Props) {
                     {/* 2. LITE BADGE (Detailed) */}
                     <div className="border border-slate-200 rounded-xl p-6 flex flex-col gap-6 bg-white relative overflow-hidden shadow-sm">
                         {!hasAccess('lite') && (
-                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[1px]">
+                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[0.1px]">
                                 <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mb-2">
                                     <Lock className="w-5 h-5 text-slate-400" />
                                 </div>
-                                <p className="text-xs font-bold text-slate-500 mb-2">Available on Lite Plan</p>
-                                <Link href="/pricing" className="text-[10px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
+                                <p className="text-normal font-bold text-black-500 mb-2">Strip Widget</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Lite Plan</p>
+                                <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
                             </div>
                         )}
                         <div className="h-32 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-100">
@@ -155,12 +158,13 @@ export default function WidgetsView({ business }: Props) {
                     {/* 3. LITE BADGE (Dark) */}
                     <div className="border border-slate-200 rounded-xl p-6 flex flex-col gap-6 bg-white relative overflow-hidden shadow-sm">
                         {!hasAccess('lite') && (
-                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[1px]">
+                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[0.1px]">
                                 <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mb-2">
                                     <Lock className="w-5 h-5 text-slate-400" />
                                 </div>
-                                <p className="text-xs font-bold text-slate-500 mb-2">Available on Lite Plan</p>
-                                <Link href="/pricing" className="text-[10px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
+                                <p className="text-normal font-bold text-black-500 mb-2">Strip Widget</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Lite Plan</p>
+                                <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
                             </div>
                         )}
                         <div className="h-32 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-100">
@@ -223,31 +227,22 @@ export default function WidgetsView({ business }: Props) {
                     )}
                 </div>
 
-                {/* PRO GATE OVERLAY */}
-                {!hasAccess('pro') && (
-                    <div className="absolute top-20 left-0 right-0 bottom-0 z-20 bg-white/60 backdrop-blur-[3px] border border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center">
-                        <div className="bg-white p-8 rounded-2xl shadow-2xl border border-indigo-100 max-w-sm transform -translate-y-12">
-                            <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Lock className="w-6 h-6" />
-                            </div>
-                            <h4 className="text-xl font-bold text-slate-900 mb-2">Upgrade to Pro</h4>
-                            <p className="text-slate-600 mb-6 text-sm leading-relaxed">
-                                Unlock powerful live widgets that update automatically with your latest 5-star reviews.
-                            </p>
-                            <Link
-                                href="/pricing"
-                                className="inline-block px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-500/20"
-                            >
-                                View Plans
-                            </Link>
-                        </div>
-                    </div>
-                )}
-
-                <div className={`grid grid-cols-1 lg:grid-cols-2 gap-8 ${!hasAccess('pro') ? 'opacity-30 pointer-events-none filter blur-[1px]' : ''}`}>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
                     {/* WIDGET 1: Mini Score */}
-                    <div className="space-y-4">
+                    <div className="space-y-4 relative">
+                        {/* LOCK OVERLAY FOR PRO */}
+                        {!hasAccess('pro') && (
+                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[1px] rounded-xl border border-slate-200">
+                                <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mb-2">
+                                    <Lock className="w-5 h-5 text-slate-400" />
+                                </div>
+                                <p className="text-normal font-bold text-black-500 mb-2">Mini Score Widget</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro and Advanced Plans</p>
+                                <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
+                            </div>
+                        )}
+
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Mini Score</p>
@@ -255,21 +250,25 @@ export default function WidgetsView({ business }: Props) {
                             </div>
                             <div className={`p-4 rounded-lg border flex items-center justify-between ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
                                 <div className="flex items-center gap-3">
-                                    <img src="/validhub2.svg" alt="VH" className="w-12 h-12 rounded object-contain" />
+                                    <div className="flex items-center gap-3">
+                                        <img src="/validhub2.svg" alt="VH" className="w-12 h-12 rounded object-contain" />
+                                    </div>
                                     <div>
-                                        <div className="text-sm font-bold">Excellent</div>
+                                        <div className="text-normal font-bold">Excellent</div>
                                         {renderStars(business.overall_rating)}
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <div className="text-lg font-bold">{business.overall_rating.toFixed(1)}</div>
-                                    <div className="text-[12px] opacity-60 font-bold">{business.total_reviews_count} reviews</div>
-                                    <div className="text-[10px] opacity-40 font-bold">{business.gold_reviews_count} Gold reviews</div>
+                                    <div className="text-[14px] opacity-60 font-bold">{business.total_reviews_count} reviews</div>
+                                    <div className="text-[12px] opacity-40 font-bold">{business.gold_reviews_count} Gold verified</div>
                                 </div>
                             </div>
                         </div>
+
                         <div className="bg-slate-900 rounded-xl p-4 relative group shadow-inner">
                             <button
+                                disabled={!hasAccess('pro')}
                                 onClick={() => handleCopy('mini', generateWidgetCode('mini'))}
                                 className="absolute top-2 right-2 p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-md transition-colors"
                             >
@@ -282,7 +281,19 @@ export default function WidgetsView({ business }: Props) {
                     </div>
 
                     {/* WIDGET 2: Carousel */}
-                    <div className="space-y-4">
+                    <div className="space-y-4 relative">
+                        {/* LOCK OVERLAY FOR PRO */}
+                        {!hasAccess('pro') && (
+                            <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center text-center p-4 backdrop-blur-[1px] rounded-xl border border-slate-200">
+                                <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center mb-2">
+                                    <Lock className="w-5 h-5 text-slate-400" />
+                                </div>
+                                <p className="text-normal font-bold text-black-500 mb-2">Carousel Widget</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro and Advanced Plans</p>
+                                <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
+                            </div>
+                        )}
+
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Review Carousel</p>
@@ -290,16 +301,20 @@ export default function WidgetsView({ business }: Props) {
                             </div>
 
                             <div className={`p-4 rounded-lg border relative ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
-                                {/* Admin Config Button (Pro Feature) */}
+                                {/* Config Button (Pro Feature) */}
                                 <div className="absolute top-2 right-2">
-                                    <button className="text-[10px] flex items-center gap-1 bg-slate-200/50 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded transition-colors" title="Configure reviews">
+                                    <button
+                                        onClick={() => hasAccess('pro') ? setIsConfigOpen(true) : null}
+                                        className={`text-[10px] flex items-center gap-1 px-2 py-1 rounded transition-colors ${hasAccess('pro') ? 'bg-slate-200/50 hover:bg-slate-200 text-slate-600 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}
+                                        title="Configure reviews"
+                                    >
                                         <Settings className="w-3 h-3" /> Config
                                     </button>
                                 </div>
 
                                 <div className="flex justify-between items-center mb-3">
-                                    <img src="/validhub2.svg" alt="VH" className="w-8 h-8 rounded object-contain" />
-                                    <span className="font-bold text-sm">Recent Reviews</span>
+                                    <img src="/validhub2.svg" alt="VH" className="w-10 h-10 rounded object-contain" />
+                                    <span className="font-bold text-normal">Recent Reviews</span>
                                     <div className="flex items-center gap-1 opacity-60">
                                         <span className="font-bold text-sm">{business.overall_rating} Rated</span>
                                     </div>
@@ -325,6 +340,7 @@ export default function WidgetsView({ business }: Props) {
 
                         <div className="bg-slate-900 rounded-xl p-4 relative group shadow-inner">
                             <button
+                                disabled={!hasAccess('pro')}
                                 onClick={() => handleCopy('carousel', generateWidgetCode('carousel'))}
                                 className="absolute top-2 right-2 p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-md transition-colors"
                             >
@@ -338,6 +354,13 @@ export default function WidgetsView({ business }: Props) {
 
                 </div>
             </section>
+
+            {/* 👇 ADD THIS HERE 👇 */}
+            <WidgetConfigModal
+                isOpen={isConfigOpen}
+                onClose={() => setIsConfigOpen(false)}
+                businessId={business.id}
+            />
 
         </div>
     );
