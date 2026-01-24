@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { Trash2, Mail, CheckCircle, Clock, Plus, User as UserIcon, Crown, AlertTriangle, Users } from "lucide-react";
-import ActionModal, { ActionType } from "../ActionModal"; 
+import ActionModal, { ActionType } from "../ActionModal";
 import { updateEmail } from "@/app/settings/actions";
 import { transferOwnership, removeTeamMember, deleteBusiness } from "@/app/business/settings/actions";
 
@@ -28,7 +28,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
     const [members, setMembers] = useState<TeamMember[]>([]);
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    
+
     // Invite State
     const [inviteEmail, setInviteEmail] = useState("");
     const [isInviting, setIsInviting] = useState(false);
@@ -38,7 +38,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
     const [actionModalType, setActionModalType] = useState<ActionType>(null);
     const [showTransferModal, setShowTransferModal] = useState(false);
     const [showDeleteBusinessModal, setShowDeleteBusinessModal] = useState(false);
-    
+
     // Inputs for Modals
     const [selectedNewOwner, setSelectedNewOwner] = useState("");
     const [deleteConfirmationEmail, setDeleteConfirmationEmail] = useState("");
@@ -73,7 +73,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
     const getRole = (pid: string) => members.find(m => m.profile_id === pid)?.role;
     const isOwner = currentUser && getRole(currentUser.id) === 'owner';
     const activeMembers = members.filter(m => m.status === 'active' && m.profile_id !== currentUser?.id);
-    
+
     // Find my own member record for the "Delete my account" button
     const myMemberRecord = members.find(m => m.profile_id === currentUser?.id);
 
@@ -146,24 +146,24 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
         if (isMe && isOwner) {
             if (members.length === 1) {
                 // Last user logic
-                if(confirm("Warning: Leaving as the last user will DELETE this business page. Continue?")) {
+                if (confirm("Warning: Leaving as the last user will DELETE this business page. Continue?")) {
                     setShowDeleteBusinessModal(true);
                 }
             } else {
                 // Force transfer logic
-                setShowTransferModal(true); 
+                setShowTransferModal(true);
             }
             return;
         }
 
-        const confirmMessage = targetProfileId 
+        const confirmMessage = targetProfileId
             ? (isMe ? "Are you sure you want to delete your account from this business?" : "Remove this user?")
             : "Cancel this invitation?";
 
         if (!confirm(confirmMessage)) return;
 
         const res = await removeTeamMember(businessId, targetId);
-        
+
         if (res.error) alert(res.error);
         else {
             if (isMe) window.location.href = "/business";
@@ -181,7 +181,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
 
     return (
         <div className="w-full space-y-8 animate-in fade-in zoom-in-95 duration-300 pb-12">
-            
+
             {/* 1. MY PROFILE */}
             <section>
                 <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
@@ -192,7 +192,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                         <div className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Current Email</div>
                         <div className="text-lg font-bold text-slate-900">{currentUser?.email}</div>
                     </div>
-                    <button 
+                    <button
                         onClick={() => setActionModalType('email')}
                         className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-200"
                     >
@@ -212,7 +212,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                             Transfer ownership to another member. You will become an Editor.
                         </p>
                         <div className="flex gap-3">
-                            <select 
+                            <select
                                 value={selectedNewOwner}
                                 onChange={(e) => setSelectedNewOwner(e.target.value)}
                                 className="flex-1 px-4 py-2 bg-white border border-yellow-300 rounded-lg text-sm focus:outline-none"
@@ -222,7 +222,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                                     <option key={m.id} value={m.profile_id}>{m.profiles?.email}</option>
                                 ))}
                             </select>
-                            <button 
+                            <button
                                 onClick={handleTransferOwnership}
                                 disabled={!selectedNewOwner}
                                 className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm"
@@ -238,8 +238,8 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
             <section className="pt-8 border-t border-slate-200">
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
-                    <Users className="w-5 h-5" /> Team members
-                </h2>
+                        <Users className="w-5 h-5" /> Team members
+                    </h2>
                     <span className="text-normal font-bold text-slate-500">{usedSeats} / {isUnlimited ? "∞" : limit} Seats</span>
                 </div>
 
@@ -257,21 +257,21 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                                 className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
                             />
                         </div>
-                        <button 
+                        <button
                             disabled={isInviting || (!isUnlimited && usedSeats >= limit)}
                             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-2"
                         >
                             <Plus className="w-4 h-4" /> Invite
                         </button>
                     </form>
-                    
+
                     {error && <div className="p-3 bg-red-50 text-red-600 text-xs font-bold border-b border-red-100">{error}</div>}
 
                     {/* Member List */}
                     {members.map((member) => {
                         const email = member.profiles?.email || member.invite_email || "Unknown";
                         const isMe = member.profile_id === currentUser?.id;
-                        
+
                         return (
                             <div key={member.id} className="p-4 flex items-center justify-between border-b border-slate-100 last:border-0 hover:bg-slate-50">
                                 <div className="flex items-center gap-4">
@@ -286,11 +286,11 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                                             <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${member.role === 'owner' ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-slate-50 text-slate-500 border-slate-100"}`}>
                                                 {member.role}
                                             </span>
-                                            {member.status === 'invited' && <span className="text-[10px] text-orange-500 flex items-center gap-1"><Clock className="w-3 h-3"/> Invited</span>}
+                                            {member.status === 'invited' && <span className="text-[10px] text-orange-500 flex items-center gap-1"><Clock className="w-3 h-3" /> Invited</span>}
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 {/* Only allow removing OTHERS. Self-removal is now in Danger Zone. */}
                                 {isOwner && !isMe && (
                                     <button
@@ -312,18 +312,21 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                 <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
                     <Trash2 className="w-5 h-5" /> Delete Account or Business
                 </h2>
-                
+
                 <div className="space-y-4">
-                    
-                    {/* A. Delete My Account (Leave Business) - Visible to Everyone */}
+
+                    {/* A. Leave Team - Visible to Everyone */}
                     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
                         <div>
                             <h3 className="text-lg font-bold text-slate-900">Delete my account</h3>
                             <p className="text-sm text-red-700/80 mt-1">
-                                Remove yourself from this business team. You will lose access to the dashboard.
+                                Delete yourself from this business team, you will lose access to the dashboard.
+                            </p>
+                            <p className="text-xs text-red-700/80 mt-1">
+                                <strong><u>Note:</u> If you're the only one left on the team, this action will delete the business and cannot be undone.</strong>
                             </p>
                         </div>
-                        <button 
+                        <button
                             onClick={() => myMemberRecord && handleRemoveUser(myMemberRecord.id, myMemberRecord.profile_id)}
                             className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-200"
                         >
@@ -335,12 +338,12 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                     {isOwner && (
                         <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
                             <div>
-                                <h3 className="text-lg font-bold text-red-600">Delete Business</h3>
-                                <p className="text-sm text-slate-500 mt-1">
+                                <h3 className="text-lg font-bold text-slate-900">Delete Business</h3>
+                                <p className="text-sm text-red-700/80 mt-1">
                                     Permanently delete this business page, all reviews, and data. <strong>This cannot be undone.</strong>
                                 </p>
                             </div>
-                            <button 
+                            <button
                                 onClick={() => setShowDeleteBusinessModal(true)}
                                 className="px-5 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors shadow-sm whitespace-nowrap text-sm"
                             >
@@ -354,12 +357,12 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
             {/* --- MODALS --- */}
 
             {/* 1. Email Modal */}
-            <ActionModal 
-                isOpen={!!actionModalType} 
-                type={actionModalType} 
-                onClose={() => setActionModalType(null)} 
-                onSubmit={handleEmailUpdate} 
-                isLoading={false} 
+            <ActionModal
+                isOpen={!!actionModalType}
+                type={actionModalType}
+                onClose={() => setActionModalType(null)}
+                onSubmit={handleEmailUpdate}
+                isLoading={false}
             />
 
             {/* 2. Transfer Owner Modal (Forced when owner tries to leave) */}
@@ -368,7 +371,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                     <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
                         <h3 className="text-lg font-bold text-slate-900 mb-2">Transfer Required</h3>
                         <p className="text-slate-500 text-sm mb-4">Select a new owner before leaving.</p>
-                        <select 
+                        <select
                             className="w-full p-3 border border-slate-200 rounded-xl mb-4 text-sm"
                             onChange={(e) => setSelectedNewOwner(e.target.value)}
                         >
@@ -377,13 +380,13 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                         </select>
                         <div className="flex gap-3">
                             <button onClick={() => setShowTransferModal(false)} className="flex-1 py-2 text-slate-600 font-bold text-sm">Cancel</button>
-                            <button 
+                            <button
                                 onClick={async () => {
-                                    if(!selectedNewOwner) return;
+                                    if (!selectedNewOwner) return;
                                     await transferOwnership(businessId, selectedNewOwner);
                                     // After transfer, proceed to remove self (which is currentUser.id)
                                     // We need to find the ID of the current user again or pass it
-                                    if(myMemberRecord) {
+                                    if (myMemberRecord) {
                                         await removeTeamMember(businessId, myMemberRecord.id);
                                         window.location.href = "/business";
                                     }
@@ -406,8 +409,8 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                         <p className="text-slate-500 text-sm mb-6">
                             Type your email <strong>{currentUser?.email}</strong> to confirm deletion.
                         </p>
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             placeholder={currentUser?.email}
                             value={deleteConfirmationEmail}
                             onChange={(e) => setDeleteConfirmationEmail(e.target.value)}
@@ -415,7 +418,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
                         />
                         <div className="flex gap-3">
                             <button onClick={() => setShowDeleteBusinessModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-sm">Cancel</button>
-                            <button 
+                            <button
                                 onClick={handleDeleteBusiness}
                                 disabled={deleteConfirmationEmail !== currentUser?.email}
                                 className="flex-1 py-3 bg-red-600 text-white font-bold rounded-xl disabled:opacity-50 hover:bg-red-700 transition-colors text-sm"

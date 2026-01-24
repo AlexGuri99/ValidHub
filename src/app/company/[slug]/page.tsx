@@ -65,7 +65,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     .eq("slug", slug)
     .single();
 
-  if (companyError || !company || company.status !== 'verified') {
+  if (companyError || !company || company.status !== 'active') {
     notFound();
   }
 

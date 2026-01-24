@@ -5,7 +5,6 @@ import {
   Globe, Star, ShieldCheck, UserCheck, Activity, Calendar, ExternalLink 
 } from "lucide-react";
 
-// Define the type locally or import from a shared types file
 interface BusinessData {
   id: string;
   name: string;
