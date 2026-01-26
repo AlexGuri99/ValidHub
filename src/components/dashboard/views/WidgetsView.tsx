@@ -78,7 +78,7 @@ export default function WidgetsView({ business }: Props) {
             {/* --- SECTION 1: STATIC BADGES --- */}
             <section>
                 <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-indigo-500" />
+                    <ShieldCheck className="w-5 h-5 text-black-500" />
                     Verified Badges
                     <span className="text-xs font-normal text-slate-500 ml-2">(HTML Images)</span>
                 </h3>
@@ -205,7 +205,7 @@ export default function WidgetsView({ business }: Props) {
             <section className="relative">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                        <LayoutTemplate className="w-5 h-5 text-indigo-500" />
+                        <LayoutTemplate className="w-5 h-5 text-black-500" />
                         Live Javascript Widgets
                         <span className="hidden sm:inline text-xs font-normal text-slate-500 ml-2">(Auto-updates, SEO Friendly)</span>
                     </h3>

@@ -40,7 +40,6 @@ export default function BillingView() {
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
       
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-900">Billing & Subscription</h2>
         <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold uppercase tracking-wider rounded-full border border-green-200">
           Active
         </span>
