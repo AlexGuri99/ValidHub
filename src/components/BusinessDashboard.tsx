@@ -38,6 +38,9 @@ export interface BusinessData {
   silver_reviews_count: number;
   status: string;
   verification_token?: string;
+  paddle_subscription_id?: string;
+  plan_status?: string;
+  current_period_end?: string;
 }
 
 export default function BusinessDashboard() {
@@ -62,7 +65,7 @@ export default function BusinessDashboard() {
             businesses (
               id, name, logo, domain,slug, plan_tier, created_at, 
               overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count,
-              status, verification_token  
+              status, verification_token, paddle_subscription_id, plan_status, current_period_end
             )
           `)
           .eq('profile_id', user.id)
@@ -168,7 +171,7 @@ export default function BusinessDashboard() {
       case "Widgets":
         return <WidgetsView business={business} />;
       case "Billing":
-        return <BillingView />;
+        return <BillingView business={business} />;
       case "Settings":
         return <SeatsSettings businessId={business.id} planTier={business.plan_tier} />;
       default:

@@ -1,9 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { usePaddle } from "@/utils/paddle/client";
+
+const PADDLE_PRICES = {
+  monthly: {
+    Lite: "pri_01kfx532y8c53nqgpsz8cr811q", 
+    Pro: "pri_01kfxckr1ss0pcs1gj484br2p7",
+    Advanced: "pri_01kfxcpf8byccex25x8g99p8fc",
+  },
+  yearly: {
+    Lite: "pri_01kfxcgj9sp1gjgmqyf8ach9xz",
+    Pro: "pri_01kfxcvr0zty21g64ad448w0n7",
+    Advanced: "pri_01kfxct08g0037qx40d1pt1qap",
+  }
+};
 
 // Plan Data Configuration
 const plans = [
@@ -71,8 +85,51 @@ const plans = [
   },
 ];
 
-export default function Pricing() {
+export default function Pricing({ businessId, userEmail }: { businessId?: string, userEmail?: string }) {
   const [isAnnual, setIsAnnual] = useState(false);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  
+  // 👇 Initialize Paddle
+  const paddle = usePaddle();
+
+  // 👇 The Logic Function
+  const handleSubscribe = (planName: string) => {
+    // 1. If user is not logged in (no businessId), redirect to register
+    if (!businessId || !paddle) {
+      window.location.href = "/auth/register?isBusiness=true";
+      return;
+    }
+
+    // 2. Free plan logic (Optional: handle downgrade here if needed)
+    if (planName === "Free") return;
+
+    setLoadingPlan(planName);
+
+    // 3. Find the correct Price ID based on Toggle State
+    // @ts-ignore (Safety check if plan name matches keys)
+    const priceId = isAnnual 
+      ? PADDLE_PRICES.yearly[planName as keyof typeof PADDLE_PRICES.yearly]
+      : PADDLE_PRICES.monthly[planName as keyof typeof PADDLE_PRICES.monthly];
+
+    if (!priceId) {
+      console.error("Price ID not found for", planName);
+      setLoadingPlan(null);
+      return;
+    }
+
+    // 4. Open Paddle Checkout Overlay
+    paddle.Checkout.open({
+      items: [{ priceId, quantity: 1 }],
+      customer: userEmail ? { email: userEmail } : undefined,
+      customData: { businessId }, 
+      settings: {
+        displayMode: "overlay",
+        theme: "light",
+        successUrl: `${window.location.origin}/business?success=true`
+      }
+    });
+    setTimeout(() => setLoadingPlan(null), 2000); 
+  };
 
   return (
     <section className="py-24 bg-white" id="pricing">
@@ -164,15 +221,24 @@ export default function Pricing() {
                 ))}
               </ul>
 
+              {/* 👇 CONNECTED BUTTON */}
               <button
+                onClick={() => handleSubscribe(plan.name)}
+                disabled={loadingPlan === plan.name}
                 className={cn(
-                  "w-full py-3 rounded-lg font-bold text-sm transition-all duration-200 mt-auto shadow-sm",
+                  "w-full py-3 rounded-lg font-bold text-sm transition-all duration-200 mt-auto shadow-sm flex items-center justify-center gap-2",
                   plan.popular
                     ? "bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-500/25"
                     : "bg-white text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200"
                 )}
               >
-                {plan.cta}
+                {loadingPlan === plan.name ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Processing...
+                  </>
+                ) : (
+                  plan.cta
+                )}
               </button>
             </div>
           ))}
