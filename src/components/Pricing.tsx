@@ -71,7 +71,7 @@ const plans = [
     name: "Advanced",
     description: "The Power House for enterprise.",
     price: { monthly: 200, yearly: 2200 },
-    durationLabel: "Save $200/year",
+    durationLabel: "1 month free on annual",
     features: [
       "Up to 5 Domains / Products",
       "Unlimited User Seats",
@@ -94,11 +94,12 @@ export default function Pricing({ businessId, userEmail }: { businessId?: string
 
   // 👇 The Logic Function
   const handleSubscribe = (planName: string) => {
-    // 1. If user is not logged in (no businessId), redirect to register
-    if (!businessId || !paddle) {
-      window.location.href = "/auth/register?isBusiness=true";
-      return;
-    }
+  // 1. If user is not logged in, redirect to MAIN SITE register
+  if (!businessId || !paddle) {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    window.location.href = `${siteUrl}/auth/register?isBusiness=true&redirect_to=business_onboarding`;
+    return;
+  }
 
     // 2. Free plan logic (Optional: handle downgrade here if needed)
     if (planName === "Free") return;

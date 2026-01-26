@@ -117,7 +117,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
           
           {/* 1. Change Plan */}
           <button 
-            onClick={() => window.location.href = "/business/pricing"}
+            onClick={() => window.location.href = "/pricing"}
             className="w-full text-left px-4 py-3 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 hover:shadow-md transition-all group"
           >
             <div className="flex items-center justify-between">
@@ -162,7 +162,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
           ) : (
             <div className="p-4 bg-slate-50 rounded-xl text-center text-sm text-slate-500">
                 You are on the Free plan. <br/>
-                <a href="/business/pricing" className="text-indigo-600 font-bold hover:underline">Upgrade to Pro</a> to unlock features.
+                <a href="/pricing" className="text-indigo-600 font-bold hover:underline">Upgrade to Pro</a> to unlock features.
             </div>
           )}
         </div>

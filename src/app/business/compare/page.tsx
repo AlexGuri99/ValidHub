@@ -212,7 +212,7 @@ export default function ComparisonPage() {
                             <Link href="/auth/register" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/25 transition-all">
                                 Start for Free
                             </Link>
-                            <Link href="/business/pricing" className="px-8 py-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold rounded-xl transition-all">
+                            <Link href="/pricing" className="px-8 py-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold rounded-xl transition-all">
                                 View Pricing
                             </Link>
                         </div>

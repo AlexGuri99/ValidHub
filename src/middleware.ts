@@ -1,39 +1,43 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { updateSession } from "@/utils/supabase/middleware";
+
+export async function middleware(request: NextRequest) {
+  // 1. Run Supabase Auth Helper first (updates session cookies)
+  const response = await updateSession(request);
+
+  const url = request.nextUrl;
+  const hostname = request.headers.get("host") || "";
+
+  // 2. Handle Subdomains (e.g. business.localhost:3000)
+  if (hostname.startsWith("business.")) {
+    
+    // 🚨 SAFETY NET: If they try to access /auth on the subdomain, kick them to main site
+    if (url.pathname.startsWith("/auth")) {
+      // Remove "business." from the hostname
+      const mainDomain = hostname.replace("business.", ""); 
+      const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
+      
+      // Redirect to: http://localhost:3000/auth/login...
+      return NextResponse.redirect(new URL(`${protocol}://${mainDomain}${url.pathname}${url.search}`));
+    }
+
+    // Normal rewrite for other business pages
+    url.pathname = `/business${url.pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
+  return response;
+}
 
 export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * - public files (images, svg, etc)
+     * - images/ (public images)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
-
-export default function middleware(req: NextRequest) {
-  const url = req.nextUrl;
-  const hostname = req.headers.get("host") || "";
-
-  // 🛑 CRITICAL SAFETY CHECK:
-  // Ensure we never rewrite build files or assets, even if the matcher misses them.
-  // This prevents the "Big Logo / 404 CSS" issue.
-  if (url.pathname.startsWith('/_next') || url.pathname.includes('.')) {
-    return NextResponse.next();
-  }
-
-  // --- SUBDOMAIN LOGIC ---
-  if (hostname.startsWith("business.")) {
-    // Only rewrite if we aren't already on the correct path to avoid loops
-    if (!url.pathname.startsWith('/business')) {
-        url.pathname = `/business${url.pathname}`;
-        return NextResponse.rewrite(url);
-    }
-  }
-
-  return NextResponse.next();
-}
