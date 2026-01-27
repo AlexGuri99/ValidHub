@@ -5,21 +5,8 @@ import { Check, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { usePaddle } from "@/utils/paddle/client";
+import { PADDLE_PRICES } from "@/config/plans";
 
-const PADDLE_PRICES = {
-  monthly: {
-    Lite: "pri_01kfx532y8c53nqgpsz8cr811q", 
-    Pro: "pri_01kfxckr1ss0pcs1gj484br2p7",
-    Advanced: "pri_01kfxcpf8byccex25x8g99p8fc",
-  },
-  yearly: {
-    Lite: "pri_01kfxcgj9sp1gjgmqyf8ach9xz",
-    Pro: "pri_01kfxcvr0zty21g64ad448w0n7",
-    Advanced: "pri_01kfxct08g0037qx40d1pt1qap",
-  }
-};
-
-// Plan Data Configuration
 const plans = [
   {
     name: "Free",
@@ -126,7 +113,7 @@ export default function Pricing({ businessId, userEmail }: { businessId?: string
       settings: {
         displayMode: "overlay",
         theme: "light",
-        successUrl: `${window.location.origin}/business?success=true`
+        successUrl: `${window.location.origin}?success=true`
       }
     });
     setTimeout(() => setLoadingPlan(null), 2000); 
