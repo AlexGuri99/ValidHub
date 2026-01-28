@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import {
   CreditCard, Calendar, CalendarClock, RefreshCw,
-  Download, ChevronRight, Layers, Clock, Loader2, AlertTriangle
+  Download, ChevronRight, Layers, Clock, Loader2,
+  AlertTriangle, X, Mail
 } from "lucide-react";
 import { BusinessData } from "../../BusinessDashboard";
 
@@ -29,6 +30,23 @@ export default function BillingView({ business }: { business: BusinessData }) {
   const [renewalDate, setRenewalDate] = useState<string | null>(null);
   const [subStartDate, setSubStartDate] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<{ brand: string | null; last4: string | null } | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+
+  const handleStandardCancel = async () => {
+    if (!business.paddle_subscription_id) return;
+
+    setLoadingAction("cancel");
+    // Standard cancel: effective_from="next_billing_period"
+    const res = await cancelSubscription(business.paddle_subscription_id);
+
+    if (res.success) {
+      window.location.reload(); 
+    } else {
+      alert("Failed to update subscription.");
+      setLoadingAction(null);
+      setShowCancelModal(false);
+    }
+  };
 
   useEffect(() => {
     async function loadHistory() {
@@ -117,6 +135,85 @@ export default function BillingView({ business }: { business: BusinessData }) {
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
 
+      {/* 👇 CUSTOM CANCELLATION MODAL */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+            
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+              <h3 className="font-bold text-slate-800">Cancel Subscription</h3>
+              <button 
+                onClick={() => setShowCancelModal(false)} 
+                className="text-slate-400 hover:text-slate-600 transition-colors p-1 hover:bg-slate-100 rounded-full"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            {/* Body */}
+            <div className="p-6 space-y-4">
+              <p className="text-normal text-slate-600">
+                We're sorry to see you go. How would you like to proceed?
+              </p>
+
+              {/* OPTION 1: Standard Cancel (End of Term) */}
+              <button 
+                onClick={handleStandardCancel}
+                disabled={loadingAction === 'cancel'}
+                className="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all group relative overflow-hidden"
+              >
+                <div className="relative z-10">
+                  <div className="font-bold text-slate-800 text-normal mb-1 group-hover:text-red-600 transition-colors">
+                    1. Cancel Renewal (Recommended)
+                  </div>
+                  <div className="text-sm text-slate-500 leading-relaxed">
+                    Keep your Pro features until <span className="font-bold">{renewalDate ? formatDate(renewalDate) : "the term ends"}</span>. 
+                    You won't be charged again.
+                  </div>
+                </div>
+                {loadingAction === 'cancel' && (
+                   <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-20">
+                      <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                   </div>
+                )}
+              </button>
+
+              {/* OPTION 2: Refund Request (Email) */}
+              <a 
+                href={`mailto:contact@validhub.net?subject=Cancellation Request & Refund (SubID: ${business.paddle_subscription_id})&body=Hello, I would like to cancel my subscription immediately and request a 50% refund for the remaining term.`}
+                onClick={() => setShowCancelModal(false)}
+                className="block w-full text-left p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all group"
+              >
+                <div className="flex items-start gap-3">
+                   <div className="mt-0.5 p-1.5 bg-indigo-100 text-indigo-600 rounded-md">
+                      <Mail className="w-4 h-4" />
+                   </div>
+                   <div>
+                      <div className="font-bold text-slate-800 text-normal mb-1 group-hover:text-indigo-700 transition-colors">
+                        2. Request Partial Refund
+                      </div>
+                      <div className="text-sm text-slate-500 leading-relaxed">
+                        End access immediately and request a 50% refund for unused time. (Requires support approval).
+                      </div>
+                   </div>
+                </div>
+              </a>
+            </div>
+            
+            {/* Footer */}
+            <div className="p-4 bg-black-50 border-t border-black-100 text-center">
+              <button 
+                onClick={() => setShowCancelModal(false)} 
+                className="text-normal font-bold text-black-500 hover:text-black-800 transition-colors"
+              >
+                Keep Subscription and stay with us!
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         {/* DETAILS CARD */}
@@ -133,12 +230,29 @@ export default function BillingView({ business }: { business: BusinessData }) {
             {/* LEFT COLUMN: Plan Tier */}
             <div>
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><Layers className="w-5 h-5" /></div>
+                {(() => {
+                  const tier = business.plan_tier.toLowerCase();
+                  let colorClass = "bg-slate-100 text-slate-600";
+                  
+                  if (tier === 'lite') {
+                    colorClass = "bg-emerald-50 text-emerald-700";
+                  } else if (tier === 'pro') {
+                    colorClass = "bg-red-50 text-red-700";
+                  } else if (tier === 'advanced') {
+                    colorClass = "bg-yellow-50 text-yellow-700";
+                  }
+                  
+                  return (
+                    <div className={`p-2 rounded-lg ${colorClass}`}>
+                      <Layers className="w-8 h-8" />
+                    </div>
+                  );
+                })()}
                 <div>
                   <div className="font-bold text-slate-900 text-lg capitalize flex items-center gap-2">
                     {business.plan_tier} Plan
                     {planInterval && (
-                      <span className="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border border-slate-200 capitalize">
+                      <span className="text-sm font-medium bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border border-slate-200 capitalize">
                         {planInterval === 'year' ? 'Yearly' : 'Monthly'}
                       </span>
                     )}
@@ -240,7 +354,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
 
               {/* 3. Cancel */}
               <button
-                onClick={handleToggleRenewal}
+                onClick={() => setShowCancelModal(true)}
                 disabled={loadingAction === 'cancel' || business.plan_status === 'canceled'}
                 className="w-full text-left px-4 py-3 bg-white border border-slate-200 rounded-xl hover:border-red-300 hover:shadow-md transition-all group"
               >
@@ -250,7 +364,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
                   </span>
                   {loadingAction === 'cancel' ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4 text-slate-300 group-hover:text-red-500" />}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">Stop billing at end of period</p>
+                <p className="text-xs text-slate-400 mt-1">Stop billing</p>
               </button>
             </>
           ) : (

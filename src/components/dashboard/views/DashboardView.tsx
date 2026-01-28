@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { 
-  Globe, Star, ShieldCheck, UserCheck, Activity, Calendar, ExternalLink 
+import {
+  Globe, Star, ShieldCheck, UserCheck, Activity, Calendar, ExternalLink
 } from "lucide-react";
 
 interface BusinessData {
@@ -28,14 +28,14 @@ const formatDate = (dateString: string) => {
   const day = date.getUTCDate();
   const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
   const year = date.getUTCFullYear();
-  
+
   return `${day}-${month}-${year}`;
 };
 
 export default function DashboardView({ business }: DashboardViewProps) {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      
+
       {/* 1. Header Card */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
@@ -51,19 +51,18 @@ export default function DashboardView({ business }: DashboardViewProps) {
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Link 
-                href={`/company/${business.domain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`} 
+              <Link
+                href={`/company/${business.domain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`}
                 className="hover:underline hover:text-indigo-600 transition-colors"
                 target="_blank"
               >
                 <h2 className="text-2xl font-bold text-slate-900">{business.name}</h2>
               </Link>
               <ExternalLink className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
-              <span className={`px-2 py-0.5 text-[14px] font-bold uppercase tracking-wider rounded-full border ${business.plan_tier === 'advanced'
-                ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
-                : business.plan_tier === 'pro'
-                  ? 'bg-purple-50 text-indigo-700 border-purple-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              <span className={`px-2 py-0.5 text-[14px] font-bold uppercase tracking-wider rounded-full border ${business.plan_tier === 'advanced' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                  business.plan_tier === 'pro' ? 'bg-red-50 text-red-700 border-red-200' :
+                    business.plan_tier === 'lite' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                      'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
                 {business.plan_tier} Plan
               </span>

@@ -25,23 +25,35 @@ const PADDLE_API_URL = process.env.NEXT_PUBLIC_PADDLE_ENV === 'sandbox'
 /**
  * 1. Get a secure link from Paddle to update payment method
  */
+/**
+ * 1. Get a secure link from Paddle to update payment method
+ * (Updated to use SDK + Error Logging)
+ */
 export async function getUpdatePaymentUrl(subscriptionId: string) {
-  // Security Note: In a production app, you should check here if the 
-  // current user actually owns this subscriptionId via Supabase.
-  
   try {
-    const response = await fetch(`${PADDLE_API_URL}/subscriptions/${subscriptionId}/update-payment-method-transaction`, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${PADDLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-    });
+    // 🔍 Log what we are asking for
+    console.log(`🔗 Generating Update Link for: ${subscriptionId}`);
+
+    // Use the SDK method instead of manual fetch
+    const transaction = await paddle.subscriptions.getPaymentMethodChangeTransaction(subscriptionId);
     
-    const data = await response.json();
-    return data.data?.checkout?.url; 
-  } catch (error) {
-    console.error("Paddle Error:", error);
+    // The SDK returns the transaction object directly
+    if (transaction && transaction.checkout && transaction.checkout.url) {
+        console.log("   ✅ Link generated:", transaction.checkout.url);
+        return transaction.checkout.url;
+    }
+
+    console.error("   ❌ Transaction created but no URL found:", transaction);
+    return null;
+
+  } catch (error: any) {
+    console.error("❌ Paddle Error (Update Link):", error);
+    
+    // Log detailed API errors if available
+    if (error && error.errors) {
+       console.error("🕵️‍♂️ DETAILED ERROR:", JSON.stringify(error.errors, null, 2));
+    }
+    
     return null;
   }
 }
