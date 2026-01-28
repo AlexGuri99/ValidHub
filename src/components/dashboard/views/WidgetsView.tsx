@@ -102,7 +102,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className="w-full">
                             <div className="flex justify-between items-center mb-2">
                                 <p className="text-xs font-bold text-slate-900 uppercase">Basic Strip</p>
-                                <span className="text-[12px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">Free</span>
+                                <span className="text-[12px] font-bold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100">Free</span>
                             </div>
                             <button
                                 onClick={() => handleCopy('badge-free', generateBadgeCode('minimal-free'))}
@@ -143,7 +143,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className="w-full">
                             <div className="flex justify-between items-center mb-2">
                                 <p className="text-xs font-bold text-slate-900 uppercase">Light Detailed Strip</p>
-                                <span className="text-[12px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">Lite</span>
+                                <span className="text-[12px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Lite</span>
                             </div>
                             <button
                                 disabled={!hasAccess('lite')}
@@ -185,7 +185,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className="w-full">
                             <div className="flex justify-between items-center mb-2">
                                 <p className="text-xs font-bold text-slate-900 uppercase">Dark Detailed Strip</p>
-                                <span className="text-[12px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">Lite</span>
+                                <span className="text-[12px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Lite</span>
                             </div>
                             <button
                                 disabled={!hasAccess('lite')}
@@ -247,7 +247,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Mini Score</p>
-                                <span className="text-[12px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">Pro & Advanced</span>
+                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro & Advanced</span>
                             </div>
                             <div className={`p-4 rounded-lg border flex items-center justify-between ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
                                 <div className="flex items-center gap-3">
@@ -298,7 +298,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Review Carousel</p>
-                                <span className="text-[12px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">Pro & Advanced</span>
+                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro & Advanced</span>
                             </div>
 
                             <div className={`p-4 rounded-lg border relative ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
