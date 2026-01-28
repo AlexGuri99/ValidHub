@@ -128,23 +128,83 @@ export async function getInvoicePdf(transactionId: string) {
   }
 }
 
-/* 3. Get Subscription Details */
+/* 3. Get Subscription Details (Optimized) */
 export async function getSubscriptionDetails(subscriptionId: string) {
   try {
     const subscription = await paddle.subscriptions.get(subscriptionId);
-    
-    // Check Root Cycle (Standard) OR First Item's Price Cycle (Fallback)
+    let paymentInfo = { brand: null, last4: null };
+
+    // 1. Try to get ID from Subscription
+    const sub = subscription as any;
+    let pmId = sub.paymentMethodId || sub.payment_method_id;
+
+    // 2. FALLBACK: Check the latest Transaction
+    // We do this if ID is missing OR if we just want to confirm details
+    if (!paymentInfo.brand) {
+        try {
+            const transactions = await paddle.transactions.list({
+                subscriptionId: [subscriptionId],
+                perPage: 1, 
+                status: ['completed', 'billed'], 
+            });
+            
+            // @ts-ignore 
+            for await (const txn of transactions) {
+                // @ts-ignore
+                const payments = txn.payments; 
+                if (payments && payments.length > 0) {
+                   const payment = payments[0];
+
+                   // ⚡️ KEY FIX: Grab details HERE directly. 
+                   // Don't wait to look up the ID later.
+                   if (payment.methodDetails?.card) {
+                       // @ts-ignore
+                       paymentInfo.brand = payment.methodDetails.card.type;
+                       // @ts-ignore
+                       paymentInfo.last4 = payment.methodDetails.card.last4;
+                   }
+                   
+                   // If we found the info, stop looking
+                   if (paymentInfo.brand) break;
+                }
+            }
+        } catch (err) {
+            console.log("Fallback transaction check failed", err);
+        }
+    }
+
+    // 3. Only fetch from API if we have an ID but NO details yet
+    // (This avoids the 404 error you saw)
+    if (pmId && !paymentInfo.brand && subscription.customerId) {
+        try {
+            const method = await paddle.paymentMethods.get(subscription.customerId, pmId);
+            // @ts-ignore
+            if (method.type === 'card' || method.type === 'credit_card') {
+                // @ts-ignore
+                paymentInfo.brand = method.card?.type; 
+                // @ts-ignore
+                paymentInfo.last4 = method.card?.last4;
+            } else if (method.type === 'paypal') {
+                 // @ts-ignore
+                paymentInfo.brand = 'paypal';
+            }
+        } catch (e) {
+            // Silently fail here, as we likely already have info or the ID is invalid
+            console.warn("Could not fetch stored payment method (using fallback instead)");
+        }
+    }
+
     const interval = subscription.billingCycle?.interval || 
                      subscription.items[0]?.price?.billingCycle?.interval;
 
     return { 
-      interval: interval,
-      // 👇 NEW: specific dates from Paddle
+      interval,
       nextPaymentDate: subscription.nextBilledAt || subscription.currentBillingPeriod?.endsAt, 
-      startDate: subscription.startedAt || subscription.createdAt
+      startDate: subscription.startedAt || subscription.createdAt,
+      paymentInfo 
     };
   } catch (error) {
     console.error("Error fetching subscription:", error);
-    return { interval: null, nextPaymentDate: null, startDate: null };
+    return { interval: null, nextPaymentDate: null, startDate: null, paymentInfo: null };
   }
 }

@@ -28,6 +28,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
   const [planInterval, setPlanInterval] = useState<string | null>(null);
   const [renewalDate, setRenewalDate] = useState<string | null>(null);
   const [subStartDate, setSubStartDate] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<{ brand: string | null; last4: string | null } | null>(null);
 
   useEffect(() => {
     async function loadHistory() {
@@ -47,6 +48,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
             if (detailsData.interval) setPlanInterval(detailsData.interval);
             if (detailsData.nextPaymentDate) setRenewalDate(detailsData.nextPaymentDate);
             if (detailsData.startDate) setSubStartDate(detailsData.startDate);
+            if (detailsData.paymentInfo) setPaymentMethod(detailsData.paymentInfo);
         }
 
         // 3. Set Interval (THIS WAS MISSING IN YOUR CODE) 👇
@@ -127,19 +129,16 @@ export default function BillingView({ business }: { business: BusinessData }) {
           </div>
 
           <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-12">
-
-            {/* Plan Tier */}
+            
+            {/* LEFT COLUMN: Plan Tier */}
             <div>
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><Layers className="w-5 h-5" /></div>
                 <div>
-                  {/* 👇 ADDED "flex items-center gap-2" HERE */}
                   <div className="font-bold text-slate-900 text-lg capitalize flex items-center gap-2">
                     {business.plan_tier} Plan
-
-                    {/* DISPLAY THE INTERVAL */}
                     {planInterval && (
-                      <span className="text-sm font-medium bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border border-slate-200">
+                      <span className="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border border-slate-200 capitalize">
                         {planInterval === 'year' ? 'Yearly' : 'Monthly'}
                       </span>
                     )}
@@ -151,25 +150,56 @@ export default function BillingView({ business }: { business: BusinessData }) {
               </div>
             </div>
 
-            {/* Dates */}
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Term Dates</label>
-              <div className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500 flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Started:</span>
-                  {/* 👇 Use real sub start date, fallback to business creation */}
-                  <span className="font-medium text-slate-900">{formatDate(subStartDate || business.created_at)}</span>
+            {/* RIGHT COLUMN: Dates + Payment Method (Stacked) */}
+            <div className="space-y-6">
+                
+                {/* 1. Term Dates */}
+                <div>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Term Dates</label>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500 flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Started:</span>
+                      <span className="font-medium text-slate-900">{formatDate(subStartDate || business.created_at)}</span>
+                    </div>
+                    {isPro && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-500 flex items-center gap-2"><CalendarClock className="w-3.5 h-3.5" /> Renews:</span>
+                        <span className="font-medium text-slate-900">
+                          {renewalDate ? formatDate(renewalDate) : "Auto-renews"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {/* 2. Payment Method (Now stacked directly under dates) */}
                 {isPro && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500 flex items-center gap-2"><CalendarClock className="w-3.5 h-3.5" /> Renews:</span>
-                    <span className="font-medium text-slate-900">
-                      {/* 👇 Use real renewal date */}
-                      {renewalDate ? formatDate(renewalDate) : "Auto-renews"}
-                    </span>
+                  <div>
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">Payment Method</label>
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-14 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-center text-slate-500 shadow-sm relative overflow-hidden bg-white">
+                         {paymentMethod?.brand?.toLowerCase() === 'visa' ? (
+                            <span className="font-black italic text-blue-800 text-[16px] tracking-tighter">VISA</span>
+                         ) : paymentMethod?.brand?.toLowerCase() === 'mastercard' ? (
+                            <div className="flex -space-x-1.5"><div className="w-4 h-4 rounded-full bg-red-500/80"></div><div className="w-4 h-4 rounded-full bg-yellow-500/80"></div></div>
+                         ) : paymentMethod?.brand?.toLowerCase() === 'amex' ? (
+                            <span className="font-bold text-blue-500 text-[16px] uppercase">AMEX</span>
+                         ) : (
+                            <CreditCard className="w-5 h-5 text-slate-400" />
+                         )}
+                      </div>
+                      <div>
+                        <div className="font-medium text-slate-900 text-sm capitalize flex items-center gap-2">
+                            {paymentMethod?.brand || "Card"} 
+                            {paymentMethod?.last4 && (
+                                <span className="text-slate-500">•••• {paymentMethod.last4}</span>
+                            )}
+                        </div>
+                        <div className="text-xs text-slate-500">Default payment method</div>
+                      </div>
+                    </div>
                   </div>
                 )}
-              </div>
             </div>
 
           </div>
