@@ -10,6 +10,8 @@ import ReviewsManager from "./dashboard/ReviewsManager";
 import BillingView from "./dashboard/views/BillingView";
 import SeatsSettings from "./dashboard/SeatsSettings";
 import WidgetsView from "./dashboard/views/WidgetsView";
+import BusinessTabs from "./dashboard/BusinessTabs";
+import EmptySlotView from "./dashboard/views/EmptySlotView";
 
 import {
   LayoutDashboard,
@@ -46,7 +48,8 @@ export interface BusinessData {
 export default function BusinessDashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isLoading, setIsLoading] = useState(true);
-  const [business, setBusiness] = useState<BusinessData | null>(null);
+  const [businesses, setBusinesses] = useState<BusinessData[]>([]);
+  const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null);
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
 
   const [unreadCount, setUnreadCount] = useState(0); //Red dot
@@ -59,29 +62,29 @@ export default function BusinessDashboard() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
+        // 👇 Fetch ALL businesses, not just single
         const { data } = await supabase
           .from('business_admins')
           .select(`
             businesses (
-              id, name, logo, domain,slug, plan_tier, created_at, 
+              id, name, logo, domain, slug, plan_tier, created_at, 
               overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count,
               status, verification_token, paddle_subscription_id, plan_status, current_period_end
             )
           `)
-          .eq('profile_id', user.id)
-          .maybeSingle();
+          .eq('profile_id', user.id);
 
-        if (data && data.businesses) {
-          const businessData = Array.isArray(data.businesses) ? data.businesses[0] : data.businesses;
-          setBusiness(businessData);
-          // 2. 👇 Fetch Unread Reviews Count (For Red Dot)
-          const { count } = await supabase
-            .from('reviews')
-            .select('*', { count: 'exact', head: true })
-            .eq('business_id', businessData.id)
-            .eq('viewed', false); // Only count unviewed
+        if (data) {
+          // Extract the actual business objects from the join
+          // @ts-ignore
+          const businessList = data.map(item => item.businesses).filter(Boolean) as BusinessData[];
+          
+          setBusinesses(businessList);
 
-          setUnreadCount(count || 0);
+          // Set active business to the first one if none selected
+          if (businessList.length > 0 && !activeBusinessId) {
+             setActiveBusinessId(businessList[0].id);
+          }
         }
       } catch (error) {
         console.error("Error:", error);
@@ -90,7 +93,27 @@ export default function BusinessDashboard() {
       }
     };
     fetchBusinessData();
-  }, []);
+  }, []); // Remove dependency on activeBusinessId to avoid loops
+
+  // ✅ 2. HELPER: Find the currently active business object
+  const activeBusiness = businesses.find(b => b.id === activeBusinessId);
+  // ✅ 3. HELPER: Define currentTier (This was missing!)
+  const currentTier = activeBusiness?.plan_tier || (businesses.length > 0 ? businesses[0].plan_tier : 'free');
+
+  // 👇 Effect: Update Unread Count when Active Business Changes
+  useEffect(() => {
+    const updateCounts = async () => {
+        if (!activeBusinessId || activeBusinessId.startsWith('empty')) return;
+        
+        const { count } = await supabase
+            .from('reviews')
+            .select('*', { count: 'exact', head: true })
+            .eq('business_id', activeBusinessId)
+            .eq('viewed', false);
+        setUnreadCount(count || 0);
+    };
+    updateCounts();
+  }, [activeBusinessId]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -126,9 +149,10 @@ export default function BusinessDashboard() {
       );
     }
 
-    if (!business) {
+    // 1. FRESH ACCOUNT: No businesses at all
+    if (businesses.length === 0) {
       return (
-        <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 animate-in fade-in zoom-in-95">
+        <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 animate-in fade-in zoom-in-95 max-w-4xl mx-auto mt-12">
           <div className="flex items-center gap-5">
             <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center border border-indigo-50">
               <Building2 className="w-8 h-8 text-indigo-500" />
@@ -149,42 +173,61 @@ export default function BusinessDashboard() {
       );
     }
 
+    // 2. EMPTY SLOT SELECTED
+    if (!activeBusinessId || activeBusinessId.startsWith('empty')) {
+        return <EmptySlotView onCreateClick={() => setIsClaimModalOpen(true)} planTier={currentTier} />;
+    }
+
     // --- 2. PENDING VERIFICATION STATE (Use New Component) ---
-    if (business.status === 'pending_verification') {
+    if (activeBusiness?.status === 'pending_verification') {
       return (
         <PendingVerification
-          businessId={business.id}
-          businessName={business.name}
-          verificationToken={business.verification_token || ""}
+          businessId={activeBusiness.id}
+          businessName={activeBusiness.name}
+          verificationToken={activeBusiness.verification_token || ""}
         />
       );
     }
 
     // Routing logic
-    switch (activeTab) {
-      case "Dashboard":
-        return <DashboardView business={business} />;
-      case "Analytics":
-        return <AnalyticsView businessId={business.id} />;
-      case "Notifications":
-        return <ReviewsManager businessId={business.id} />;
-      case "Widgets":
-        return <WidgetsView business={business} />;
-      case "Billing":
-        return <BillingView business={business} />;
-      case "Settings":
-        return <SeatsSettings businessId={business.id} planTier={business.plan_tier} />;
-      default:
-        return <DashboardView business={business} />;
+    if (activeBusiness) {
+        switch (activeTab) {
+        case "Dashboard":
+            return <DashboardView business={activeBusiness} />;
+        case "Analytics":
+            return <AnalyticsView businessId={activeBusiness.id} />;
+        case "Notifications":
+            return <ReviewsManager businessId={activeBusiness.id} />;
+        case "Widgets":
+            return <WidgetsView business={activeBusiness} />;
+        case "Billing":
+            return <BillingView business={activeBusiness} />;
+        case "Settings":
+            return <SeatsSettings businessId={activeBusiness.id} planTier={activeBusiness.plan_tier} />;
+        default:
+            return <DashboardView business={activeBusiness} />;
+        }
     }
+    return null;
   };
 
   return (
     <div className="min-h-screen pt-32 pb-12 px-4 sm:px-8 bg-slate-50">
-      <div className="max-w-7xl mx-auto flex gap-8">
+
+      {/* TAB BAR HERE */}
+      {!isLoading && businesses.length > 0 && (
+          <BusinessTabs 
+            currentTier={currentTier}
+            businesses={businesses}
+            activeBusinessId={activeBusinessId}
+            onSelect={setActiveBusinessId}
+          />
+      )}
+
+      <div className="max-w-7xl mx-auto flex gap-6">
         {/* SIDEBAR */}
         <aside className="w-64 flex-shrink-0 hidden lg:block">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sticky top-32">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sticky top-32 mt-4">
             <nav className="space-y-1">
               {menuItems.map((item) => {
                 const Icon = item.icon;
@@ -221,7 +264,7 @@ export default function BusinessDashboard() {
 
         {/* MAIN CONTENT AREA */}
         <main className="flex-1 w-full min-w-0">
-          <div className="mb-6">
+          <div className="mb-6 mt-6">
             <h1 className="text-2xl font-bold text-slate-900">{activeTab}</h1>
           </div>
           {renderContent()}
