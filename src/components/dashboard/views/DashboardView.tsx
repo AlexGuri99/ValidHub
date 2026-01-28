@@ -59,7 +59,7 @@ export default function DashboardView({ business }: DashboardViewProps) {
                 <h2 className="text-2xl font-bold text-slate-900">{business.name}</h2>
               </Link>
               <ExternalLink className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 transition-colors" />
-              <span className={`px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider rounded-full border ${business.plan_tier === 'advanced'
+              <span className={`px-2 py-0.5 text-[14px] font-bold uppercase tracking-wider rounded-full border ${business.plan_tier === 'advanced'
                 ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
                 : business.plan_tier === 'pro'
                   ? 'bg-purple-50 text-indigo-700 border-purple-200'
