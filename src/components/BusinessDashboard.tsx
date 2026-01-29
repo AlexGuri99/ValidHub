@@ -15,6 +15,7 @@ import SeatsSettings from "./dashboard/SeatsSettings";
 import WidgetsView from "./dashboard/views/WidgetsView";
 import BusinessTabs from "./dashboard/BusinessTabs";
 import EmptySlotView from "./dashboard/views/EmptySlotView";
+import EmailInvitationsView from "./dashboard/views/EmailInvitationsView";
 
 import {
   LayoutDashboard,
@@ -25,7 +26,8 @@ import {
   LogOut,
   Building2,
   Plus,
-  Layers
+  Layers,
+  Mail
 } from "lucide-react";
 
 export interface BusinessData {
@@ -130,6 +132,7 @@ export default function BusinessDashboard() {
 
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
+    { name: "Email Invitations", icon: Mail },
     { name: "Analytics", icon: BarChart3 },
     { name: "Notifications", icon: Bell, badge: unreadCount > 0 },
     { name: "Widgets", icon: Layers },
@@ -176,6 +179,7 @@ export default function BusinessDashboard() {
     if (activeBusiness) {
         switch (activeTab) {
         case "Dashboard": return <DashboardView business={activeBusiness} />;
+        case "Email Invitations": return <EmailInvitationsView business={activeBusiness} />;
         case "Analytics": return <AnalyticsView businessId={activeBusiness.id} />;
         case "Notifications": return <ReviewsManager businessId={activeBusiness.id} />;
         case "Widgets": return <WidgetsView business={activeBusiness} />;
