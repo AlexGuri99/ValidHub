@@ -92,7 +92,7 @@ export default function WidgetsView({ business }: Props) {
                             <div className="flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-lg shadow-sm">
                                 <img src="/validhub2.svg" alt="VH" className="w-8 h-8 rounded object-contain" />
                                 <div className="text-left">
-                                    <div className="text-sm font-bold">ValidHub Verified</div>
+                                    <div className="text-sm text-black font-bold">ValidHub Verified</div>
                                     <div className="flex items-center gap-1 text-[12px] font-bold text-slate-500">
                                         <span className="text-black">{business.overall_rating} Rated</span>
                                     </div>
@@ -131,8 +131,8 @@ export default function WidgetsView({ business }: Props) {
                             <div className="flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-lg shadow-sm">
                                 <img src="/validhub2.svg" alt="VH" className="w-8 h-8 rounded object-contain" />
                                 <div className="text-left">
-                                    <div className="text-sm font-bold">ValidHub Verified</div>
-                                    <div className="text-xs font-bold">{business.overall_rating} Rated</div>
+                                    <div className="text-sm text-black font-bold">ValidHub Verified</div>
+                                    <div className="text-xs text-black font-bold">{business.overall_rating} Rated</div>
                                     <div className="flex items-center gap-1 text-[12px] font-bold text-slate-500">
                                         <span className="text-black">{business.total_reviews_count} Reviews</span>
                                         {renderStars(business.overall_rating)}

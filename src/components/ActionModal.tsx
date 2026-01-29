@@ -14,8 +14,8 @@ interface ActionModalProps {
 
 export default function ActionModal({ isOpen, type, onClose, onSubmit, isLoading }: ActionModalProps) {
   const [inputValue, setInputValue] = useState("");
-  const [confirmValue, setConfirmValue] = useState(""); // New State for confirmation
-  const [error, setError] = useState<string | null>(null); // Local validation error
+  const [confirmValue, setConfirmValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   // Reset inputs when modal opens
   useEffect(() => {

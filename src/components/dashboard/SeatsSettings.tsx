@@ -184,7 +184,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
 
             {/* 1. MY PROFILE */}
             <section>
-                <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                     <UserIcon className="w-5 h-5" /> My Profile
                 </h2>
                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
@@ -237,7 +237,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
             {/* 3. TEAM MEMBERS */}
             <section className="pt-8 border-t border-slate-200">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                         <Users className="w-5 h-5" /> Team members
                     </h2>
                     <span className="text-normal font-bold text-slate-500">{usedSeats} / {isUnlimited ? "∞" : limit} Seats</span>
@@ -309,7 +309,7 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
 
             {/* 4. DELETE ACCOUNT */}
             <section className="pt-8 border-t border-slate-200">
-                <h2 className="text-lg font-bold text-black-600 mb-4 flex items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                     <Trash2 className="w-5 h-5" /> Delete Account or Business
                 </h2>
 

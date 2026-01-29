@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { User } from "@supabase/supabase-js";
+import BusinessHeader from "./BusinessHeader";
+
 import ClaimBusinessModal from "./ClaimBusinessModal";
 import PendingVerification from "./dashboard/PendingVerification";
 import DashboardView from "./dashboard/views/DashboardView";
@@ -25,7 +28,6 @@ import {
   Layers
 } from "lucide-react";
 
-// Types
 export interface BusinessData {
   id: string;
   name: string;
@@ -48,11 +50,14 @@ export interface BusinessData {
 export default function BusinessDashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Data State
   const [businesses, setBusinesses] = useState<BusinessData[]>([]);
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null); // 👈 Store user for Header
+  
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
-
-  const [unreadCount, setUnreadCount] = useState(0); //Red dot
+  const [unreadCount, setUnreadCount] = useState(0); 
 
   const supabase = createClient();
 
@@ -61,8 +66,10 @@ export default function BusinessDashboard() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+        
+        setUser(user); // 👈 Save user for the header
 
-        // 👇 Fetch ALL businesses, not just single
+        // Fetch ALL businesses
         const { data } = await supabase
           .from('business_admins')
           .select(`
@@ -75,13 +82,11 @@ export default function BusinessDashboard() {
           .eq('profile_id', user.id);
 
         if (data) {
-          // Extract the actual business objects from the join
           // @ts-ignore
           const businessList = data.map(item => item.businesses).filter(Boolean) as BusinessData[];
-          
           setBusinesses(businessList);
 
-          // Set active business to the first one if none selected
+          // Select first business if none selected
           if (businessList.length > 0 && !activeBusinessId) {
              setActiveBusinessId(businessList[0].id);
           }
@@ -93,18 +98,16 @@ export default function BusinessDashboard() {
       }
     };
     fetchBusinessData();
-  }, []); // Remove dependency on activeBusinessId to avoid loops
+  }, []); 
 
-  // ✅ 2. HELPER: Find the currently active business object
+  // Helper: Find active business
   const activeBusiness = businesses.find(b => b.id === activeBusinessId);
-  // ✅ 3. HELPER: Define currentTier (This was missing!)
+  // Helper: Define tier
   const currentTier = activeBusiness?.plan_tier || (businesses.length > 0 ? businesses[0].plan_tier : 'free');
 
-  // 👇 Effect: Update Unread Count when Active Business Changes
   useEffect(() => {
     const updateCounts = async () => {
         if (!activeBusinessId || activeBusinessId.startsWith('empty')) return;
-        
         const { count } = await supabase
             .from('reviews')
             .select('*', { count: 'exact', head: true })
@@ -117,17 +120,12 @@ export default function BusinessDashboard() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    window.location.reload();
+    window.location.href = "/";
   };
 
-  // 👇 Function to clear dot when tab is clicked
   const handleTabChange = (tabName: string) => {
     setActiveTab(tabName);
-    if (tabName === "Notifications") {
-      // We don't clear unreadCount immediately so the user sees the "New" badges in the list first.
-      // The ReviewsManager component will handle marking them as read.
-      setUnreadCount(0);
-    }
+    if (tabName === "Notifications") setUnreadCount(0);
   };
 
   const menuItems = [
@@ -139,7 +137,6 @@ export default function BusinessDashboard() {
     { name: "Settings", icon: Settings },
   ];
 
-  // Helper to render the main content based on state
   const renderContent = () => {
     if (isLoading) {
       return (
@@ -149,7 +146,6 @@ export default function BusinessDashboard() {
       );
     }
 
-    // 1. FRESH ACCOUNT: No businesses at all
     if (businesses.length === 0) {
       return (
         <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 animate-in fade-in zoom-in-95 max-w-4xl mx-auto mt-12">
@@ -162,50 +158,30 @@ export default function BusinessDashboard() {
               <p className="text-slate-500 text-sm">Looks like you don't have a business or a product listed yet.</p>
             </div>
           </div>
-          <button
-            onClick={() => setIsClaimModalOpen(true)}
-            className="flex-shrink-0 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-95 flex items-center gap-2"
-          >
-            <Plus className="w-5 h-5" />
-            Add and claim business
+          <button onClick={() => setIsClaimModalOpen(true)} className="flex-shrink-0 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-95 flex items-center gap-2">
+            <Plus className="w-5 h-5" /> Add and claim business
           </button>
         </div>
       );
     }
 
-    // 2. EMPTY SLOT SELECTED
     if (!activeBusinessId || activeBusinessId.startsWith('empty')) {
         return <EmptySlotView onCreateClick={() => setIsClaimModalOpen(true)} planTier={currentTier} />;
     }
 
-    // --- 2. PENDING VERIFICATION STATE (Use New Component) ---
     if (activeBusiness?.status === 'pending_verification') {
-      return (
-        <PendingVerification
-          businessId={activeBusiness.id}
-          businessName={activeBusiness.name}
-          verificationToken={activeBusiness.verification_token || ""}
-        />
-      );
+      return <PendingVerification businessId={activeBusiness.id} businessName={activeBusiness.name} verificationToken={activeBusiness.verification_token || ""} />;
     }
 
-    // Routing logic
     if (activeBusiness) {
         switch (activeTab) {
-        case "Dashboard":
-            return <DashboardView business={activeBusiness} />;
-        case "Analytics":
-            return <AnalyticsView businessId={activeBusiness.id} />;
-        case "Notifications":
-            return <ReviewsManager businessId={activeBusiness.id} />;
-        case "Widgets":
-            return <WidgetsView business={activeBusiness} />;
-        case "Billing":
-            return <BillingView business={activeBusiness} />;
-        case "Settings":
-            return <SeatsSettings businessId={activeBusiness.id} planTier={activeBusiness.plan_tier} />;
-        default:
-            return <DashboardView business={activeBusiness} />;
+        case "Dashboard": return <DashboardView business={activeBusiness} />;
+        case "Analytics": return <AnalyticsView businessId={activeBusiness.id} />;
+        case "Notifications": return <ReviewsManager businessId={activeBusiness.id} />;
+        case "Widgets": return <WidgetsView business={activeBusiness} />;
+        case "Billing": return <BillingView business={activeBusiness} />;
+        case "Settings": return <SeatsSettings businessId={activeBusiness.id} planTier={activeBusiness.plan_tier} />;
+        default: return <DashboardView business={activeBusiness} />;
         }
     }
     return null;
@@ -213,8 +189,11 @@ export default function BusinessDashboard() {
 
   return (
     <div className="min-h-screen pt-32 pb-12 px-4 sm:px-8 bg-slate-50">
+      
+      {/* 1. REUSED HEADER COMPONENT */}
+      <BusinessHeader activeTab="" onTabChange={() => {}} user={user} />
 
-      {/* TAB BAR HERE */}
+      {/* 2. TAB BAR */}
       {!isLoading && businesses.length > 0 && (
           <BusinessTabs 
             currentTier={currentTier}
@@ -224,54 +203,57 @@ export default function BusinessDashboard() {
           />
       )}
 
-      <div className="max-w-7xl mx-auto flex gap-6">
+      {/* 3. MAIN WORKSPACE */}
+      <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex gap-8">
+        
         {/* SIDEBAR */}
-        <aside className="w-64 flex-shrink-0 hidden lg:block">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sticky top-32 mt-4">
-            <nav className="space-y-1">
-              {menuItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.name;
-                return (
-                  <button
-                    key={item.name}
-                    onClick={() => setActiveTab(item.name)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-normal font-bold rounded-xl transition-all ${isActive
-                      ? "bg-indigo-50 text-indigo-600"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                      }`}
-                  >
-                    <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
-                    {item.name}
-                    {/* 👇 Red Dot Badge */}
-                    {item.badge && (
-                      <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
-                    )}
-                  </button>
-                );
-              })}
-              <div className="my-4 h-px bg-slate-100" />
-              <button
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-3 px-4 py-3 text-normal font-bold text-red-600 rounded-xl hover:bg-red-50 transition-all"
-              >
-                <LogOut className="w-5 h-5" />
-                Sign out
-              </button>
-            </nav>
-          </div>
-        </aside>
+        {activeBusinessId && !activeBusinessId.startsWith('empty') && activeBusiness && (
+            <aside className="w-64 flex-shrink-0 hidden lg:block">
+              <div className="sticky top-32"> 
+                  <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+                    <nav className="space-y-1">
+                    {menuItems.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = activeTab === item.name;
+                        return (
+                        <button
+                            key={item.name}
+                            onClick={() => handleTabChange(item.name)}
+                            className={`w-full flex items-center gap-3 px-4 py-3 text-normal font-bold rounded-xl transition-all ${isActive
+                            ? "bg-indigo-50 text-indigo-600"
+                            : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                            }`}
+                        >
+                            <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
+                            {item.name}
+                            {item.badge && (
+                            <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white ml-auto" />
+                            )}
+                        </button>
+                        );
+                    })}
+                    </nav>
+                    <div className="mt-4 pt-4 border-t border-slate-100">
+                        <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-all">
+                            <LogOut className="w-4 h-4" /> Sign Out
+                        </button>
+                    </div>
+                  </div>
+              </div>
+            </aside>
+        )}
 
-        {/* MAIN CONTENT AREA */}
-        <main className="flex-1 w-full min-w-0">
-          <div className="mb-6 mt-6">
-            <h1 className="text-2xl font-bold text-slate-900">{activeTab}</h1>
-          </div>
+        {/* MAIN VIEW */}
+        <main className="flex-1 min-w-0">
+          {activeBusinessId && !activeBusinessId.startsWith('empty') && (
+             <div className="mb-6 mt-4">
+                <h1 className="text-2xl font-bold text-slate-900">{activeTab}</h1>
+             </div>
+          )}
           {renderContent()}
         </main>
       </div>
 
-      {/* MODAL */}
       <ClaimBusinessModal
         isOpen={isClaimModalOpen}
         onClose={() => setIsClaimModalOpen(false)}
