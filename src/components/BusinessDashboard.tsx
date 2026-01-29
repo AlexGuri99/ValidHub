@@ -54,9 +54,10 @@ export default function BusinessDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   
   // Data State
+  const [accountTier, setAccountTier] = useState<string>("free");
   const [businesses, setBusinesses] = useState<BusinessData[]>([]);
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null); // 👈 Store user for Header
+  const [user, setUser] = useState<User | null>(null);
   
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0); 
@@ -69,14 +70,26 @@ export default function BusinessDashboard() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
         
-        setUser(user); // 👈 Save user for the header
+        setUser(user);
 
-        // Fetch ALL businesses
+        // 1. Fetch Subscription (Long-term Fix)
+        // This checks the central 'subscriptions' table for the user's plan
+        const { data: subData } = await supabase
+            .from('subscriptions')
+            .select('plan_tier')
+            .eq('profile_id', user.id)
+            .single();
+        
+        // Default to 'free' if no record found
+        const fetchedTier = subData?.plan_tier || 'free';
+        setAccountTier(fetchedTier); // ✅ Now we actually save it
+
+        // 2. Fetch Businesses
         const { data } = await supabase
           .from('business_admins')
           .select(`
             businesses (
-              id, name, logo, domain, slug, plan_tier, created_at, 
+              id, name, logo, domain, slug, created_at, 
               overall_rating, total_reviews_count, gold_reviews_count, silver_reviews_count,
               status, verification_token, paddle_subscription_id, plan_status, current_period_end
             )
@@ -86,11 +99,17 @@ export default function BusinessDashboard() {
         if (data) {
           // @ts-ignore
           const businessList = data.map(item => item.businesses).filter(Boolean) as BusinessData[];
-          setBusinesses(businessList);
+          
+          // 3. OVERRIDE: Apply the fetched Account Tier to all businesses
+          const businessesWithTier = businessList.map(b => ({
+             ...b,
+             plan_tier: fetchedTier // Force every business to use the Account Tier
+          }));
 
-          // Select first business if none selected
-          if (businessList.length > 0 && !activeBusinessId) {
-             setActiveBusinessId(businessList[0].id);
+          setBusinesses(businessesWithTier);
+
+          if (businessesWithTier.length > 0 && !activeBusinessId) {
+             setActiveBusinessId(businessesWithTier[0].id);
           }
         }
       } catch (error) {
@@ -100,12 +119,11 @@ export default function BusinessDashboard() {
       }
     };
     fetchBusinessData();
-  }, []); 
+  }, []);
 
-  // Helper: Find active business
   const activeBusiness = businesses.find(b => b.id === activeBusinessId);
-  // Helper: Define tier
-  const currentTier = activeBusiness?.plan_tier || (businesses.length > 0 ? businesses[0].plan_tier : 'free');
+
+  const currentTier = accountTier;
 
   useEffect(() => {
     const updateCounts = async () => {
@@ -177,15 +195,19 @@ export default function BusinessDashboard() {
     }
 
     if (activeBusiness) {
+        // 4. PASS THE EFFECTIVE TIER DOWN
+        // Even if the DB says 'free' for this specific business, the UI will treat it as 'Pro'
+        // based on your account level logic.
+        const effectiveBusinessData = { ...activeBusiness, plan_tier: currentTier };
         switch (activeTab) {
-        case "Dashboard": return <DashboardView business={activeBusiness} />;
-        case "Email Invitations": return <EmailInvitationsView business={activeBusiness} />;
+        case "Dashboard": return <DashboardView business={effectiveBusinessData} />;
+        case "Email Invitations": return <EmailInvitationsView business={effectiveBusinessData} />;
         case "Analytics": return <AnalyticsView businessId={activeBusiness.id} />;
         case "Notifications": return <ReviewsManager businessId={activeBusiness.id} />;
-        case "Widgets": return <WidgetsView business={activeBusiness} />;
-        case "Billing": return <BillingView business={activeBusiness} />;
+        case "Widgets": return <WidgetsView business={effectiveBusinessData} />;
+        case "Billing": return <BillingView business={effectiveBusinessData} />;
         case "Settings": return <SeatsSettings businessId={activeBusiness.id} planTier={activeBusiness.plan_tier} />;
-        default: return <DashboardView business={activeBusiness} />;
+        default: return <DashboardView business={effectiveBusinessData} />;
         }
     }
     return null;
