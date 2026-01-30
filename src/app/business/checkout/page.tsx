@@ -1,31 +1,27 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import PaddleCheckout from "@/components/checkout/PaddleCheckout";
 import { ShieldCheck, Check, ArrowLeft, Lock } from "lucide-react";
-import Link from "next/link";
+import { useEffect, useState, Suspense } from "react";
 import Image from "next/image";
 
 // Define color schemes for each tier
 const PLAN_THEMES: Record<string, { cardBg: string, accentBlob: string, checkIcon: string, checkBg: string }> = {
   lite: {
-    // 🟢 EMERALD: Dark Green (800) -> Vivid Emerald (500)
     cardBg: "bg-gradient-to-br from-emerald-800 to-emerald-500",
     accentBlob: "bg-emerald-400/20",
     checkIcon: "text-emerald-100",
     checkBg: "bg-emerald-900/30"
   },
   pro: {
-    // 🔴 RED: Dark Red (800) -> Bright Red (500)
     cardBg: "bg-gradient-to-br from-red-800 to-red-500", 
     accentBlob: "bg-rose-400/20",
     checkIcon: "text-red-100",
     checkBg: "bg-red-900/30"
   },
   advanced: {
-    // 🟡 GOLD: Dark Amber (700) -> Bright Yellow/Gold (400)
     cardBg: "bg-gradient-to-br from-amber-700 to-yellow-500", 
     accentBlob: "bg-yellow-100/20",
     checkIcon: "text-amber-50",
@@ -84,7 +80,7 @@ const PLANS = {
   }
 };
 
-export default function CheckoutPage() {
+function CheckoutContent() {
   const searchParams = useSearchParams();
 
   // Read 'plan' from URL (e.g. ?plan=pro_year)
@@ -204,5 +200,19 @@ export default function CheckoutPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+// WRAPPER: This is the actual Page Export
+export default function CheckoutPage() {
+  return (
+    // The fallback can be a simple loading spinner or text
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+        <div className="animate-spin h-8 w-8 border-2 border-indigo-600 border-t-transparent rounded-full" />
+      </div>
+    }>
+      <CheckoutContent />
+    </Suspense>
   );
 }
