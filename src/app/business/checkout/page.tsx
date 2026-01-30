@@ -8,6 +8,31 @@ import { ShieldCheck, Check, ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
+// Define color schemes for each tier
+const PLAN_THEMES: Record<string, { cardBg: string, accentBlob: string, checkIcon: string, checkBg: string }> = {
+  lite: {
+    // 🟢 EMERALD: Dark Green (800) -> Vivid Emerald (500)
+    cardBg: "bg-gradient-to-br from-emerald-800 to-emerald-500",
+    accentBlob: "bg-emerald-400/20",
+    checkIcon: "text-emerald-100",
+    checkBg: "bg-emerald-900/30"
+  },
+  pro: {
+    // 🔴 RED: Dark Red (800) -> Bright Red (500)
+    cardBg: "bg-gradient-to-br from-red-800 to-red-500", 
+    accentBlob: "bg-rose-400/20",
+    checkIcon: "text-red-100",
+    checkBg: "bg-red-900/30"
+  },
+  advanced: {
+    // 🟡 GOLD: Dark Amber (700) -> Bright Yellow/Gold (400)
+    cardBg: "bg-gradient-to-br from-amber-700 to-yellow-500", 
+    accentBlob: "bg-yellow-100/20",
+    checkIcon: "text-amber-50",
+    checkBg: "bg-amber-900/30"
+  }
+};
+
 // CONFIG: expanded to handle _month and _year variations
 const PLANS = {
   // --- LITE ---
@@ -61,12 +86,18 @@ const PLANS = {
 
 export default function CheckoutPage() {
   const searchParams = useSearchParams();
-  
-  // 1. Read 'plan' from URL (e.g. ?plan=pro_year)
+
+  // Read 'plan' from URL (e.g. ?plan=pro_year)
   const planKey = searchParams.get("plan") as keyof typeof PLANS;
-  
-  // 2. Default to 'pro_month' if the key is invalid or missing
-  const selectedPlan = PLANS[planKey] || PLANS.pro_month; 
+
+  // Extract the base tier (split "pro_month" -> "pro")
+  const baseTier = planKey ? planKey.split('_')[0] : 'pro';
+
+  // Get the theme (default to 'pro' if not found)
+  const theme = PLAN_THEMES[baseTier] || PLAN_THEMES.pro;
+
+  // Default to 'pro_month' if the key is invalid or missing
+  const selectedPlan = PLANS[planKey] || PLANS.pro_month;
 
   const [user, setUser] = useState<any>(null);
   const supabase = createClient();
@@ -83,17 +114,17 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      
+
       {/* 1. Minimal Header */}
       <header className="bg-white border-b border-slate-200 py-4 px-6 md:px-12 flex items-center justify-between sticky top-0 z-10">
-        <Link href="/business" className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-sm font-bold">
+        <Link href="" className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-sm font-bold">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
         <div className="flex items-center gap-2">
-           <div className="relative h-8 w-8 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg shadow-sm overflow-hidden">
-                <Image src="/validhub2.svg" alt="Logo" fill className="object-cover" />
-           </div>
-           <span className="font-bold text-slate-900 tracking-tight">ValidHub Secure Checkout</span>
+          <div className="relative h-8 w-8 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg shadow-sm overflow-hidden">
+            <Image src="/validhub2.svg" alt="Logo" fill className="object-cover" />
+          </div>
+          <span className="font-bold text-slate-900 tracking-tight">Checkout</span>
         </div>
         <div className="flex items-center gap-1.5 text-green-600 text-xs font-bold bg-green-50 px-3 py-1.5 rounded-full border border-green-100">
           <Lock className="w-3 h-3" />
@@ -104,27 +135,32 @@ export default function CheckoutPage() {
       {/* 2. Main Content Grid */}
       <main className="flex-1 max-w-6xl mx-auto w-full p-6 md:p-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
-          
+
           {/* LEFT: Order Summary */}
           <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6 order-2 lg:order-1">
-            <div className="bg-slate-900 text-white rounded-2xl p-8 shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-              
+            <div className={`${theme.cardBg} text-white rounded-2xl p-8 shadow-xl relative overflow-hidden transition-colors duration-500`}>
+              {/* 1. Dynamic Blob Color */}
+              <div className={`absolute top-0 right-0 w-64 h-64 ${theme.accentBlob} rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none`}></div>
+
               <div className="relative z-10">
-                <h2 className="text-slate-400 font-bold text-sm uppercase tracking-wider mb-2">You are upgrading to</h2>
+                {/* 2. Fixed Text Colors (White/Opacity instead of Slate/Gray) for better contrast on Red/Green */}
+                <h2 className="text-white/80 font-bold text-sm tracking-wider mb-2">You are upgrading to</h2>
                 <h1 className="text-3xl font-black mb-1">{selectedPlan.name}</h1>
+
                 <div className="flex items-baseline gap-1 mb-8">
                   <span className="text-4xl font-bold">{selectedPlan.price}</span>
-                  <span className="text-slate-400 font-medium">{selectedPlan.period}</span>
+                  <span className="text-white/80 font-medium">{selectedPlan.period}</span>
                 </div>
 
                 <div className="space-y-4">
                   {selectedPlan.features.map((feature, i) => (
                     <div key={i} className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3 text-indigo-400" />
+                      {/* 3. Dynamic Check Background */}
+                      <div className={`w-5 h-5 rounded-full ${theme.checkBg} flex items-center justify-center shrink-0`}>
+                        {/* 4. 👇 CRITICAL FIX: Use theme.checkIcon instead of text-indigo-400 */}
+                        <Check className={`w-3 h-3 ${theme.checkIcon}`} />
                       </div>
-                      <span className="text-slate-200 text-sm font-medium">{feature}</span>
+                      <span className="text-white/95 text-sm font-medium">{feature}</span>
                     </div>
                   ))}
                 </div>
@@ -132,43 +168,39 @@ export default function CheckoutPage() {
             </div>
 
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                <div className="flex items-start gap-4">
-                    <ShieldCheck className="w-8 h-8 text-emerald-500 shrink-0" />
-                    <div>
-                        <h4 className="font-bold text-slate-900 text-sm">30-Day Money-Back Guarantee</h4>
-                        <p className="text-slate-500 text-xs mt-1 leading-relaxed">
-                            If you're not satisfied with ValidHub for any reason, contact us within 30 days for a full refund. No questions asked.
-                        </p>
-                    </div>
+              <div className="flex items-start gap-4">
+                <ShieldCheck className="w-8 h-8 text-yellow-500 shrink-0" />
+                <div>
+                  <h4 className="font-bold text-amber-900">Cancellation Policy</h4>
+                  <p className="text-sm md:text-sm text-amber-800/80">
+                    You may cancel at any time. If you cancel your annual subscription before your it ends, you are eligible for a refund equal to <b>50% of your remaining subscription period</b>.
+                  </p>
+                  <p className="text-sm md:text-sm text-amber-800/80">
+                    (e.g., if you have $60 of unused time remaining, you will be refunded $30).
+                  </p>
                 </div>
+              </div>
             </div>
           </div>
 
           {/* RIGHT: Payment Form */}
           <div className="lg:col-span-7 order-1 lg:order-2">
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
-                <div className="mb-6 border-b border-slate-100 pb-6">
-                    <h3 className="text-xl font-bold text-slate-900">Payment Details</h3>
-                    <p className="text-slate-500 text-sm mt-1">Complete your purchase securely via Paddle.</p>
-                </div>
-                
-                {/* ⚡️ PADDLE RENDERS HERE */}
-                <PaddleCheckout 
-                    priceId={selectedPlan.id} 
-                    email={user.email}
-                    userId={user.id} 
-                />
+              <div className="mb-6 border-b border-slate-100 pb-6">
+                <h3 className="text-xl font-bold text-slate-900">Payment Details</h3>
+                <p className="text-slate-500 text-sm mt-1">Complete your purchase securely via Paddle.</p>
+              </div>
 
-                <div className="mt-6 flex items-center justify-center gap-4 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-                    <img src="https://paddle.com/images/logos/visa.svg" alt="Visa" className="h-6" />
-                    <img src="https://paddle.com/images/logos/mastercard.svg" alt="Mastercard" className="h-6" />
-                    <img src="https://paddle.com/images/logos/paypal.svg" alt="PayPal" className="h-6" />
-                    <img src="https://paddle.com/images/logos/apple-pay.svg" alt="Apple Pay" className="h-6" />
-                </div>
+              {/* ⚡️ PADDLE RENDERS HERE */}
+              <PaddleCheckout
+                priceId={selectedPlan.id}
+                email={user.email}
+                userId={user.id}
+              />
             </div>
-            
+
             <p className="text-center text-xs text-slate-400 mt-8">
-                Payments are processed securely by Paddle.com, our Merchant of Record.
+              Payments are processed securely by Paddle.com, our Merchant of Record.
             </p>
           </div>
 

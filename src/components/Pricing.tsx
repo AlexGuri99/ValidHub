@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { usePaddle } from "@/utils/paddle/client";
-import { PADDLE_PRICES } from "@/config/plans";
+import Link from "next/link"; // 👈 We use Link now instead of buttons
 
 const plans = [
   {
+    id: "free", // 👈 Added ID for logic
     name: "Free",
     description: "The Trust Standard for startups.",
     price: { monthly: 0, yearly: 0 },
@@ -24,6 +24,7 @@ const plans = [
     popular: false,
   },
   {
+    id: "lite",
     name: "Lite",
     description: "Essential tools for small teams.",
     price: { monthly: 50, yearly: 550 },
@@ -39,6 +40,7 @@ const plans = [
     popular: false,
   },
   {
+    id: "pro",
     name: "Pro",
     description: "The Growth Engine for scaling brands.",
     price: { monthly: 100, yearly: 1100 },
@@ -52,9 +54,10 @@ const plans = [
       "24h Support Response"
     ],
     cta: "Start Pro Now",
-    popular: true, // Highlights this card
+    popular: true, 
   },
   {
+    id: "advanced",
     name: "Advanced",
     description: "The Power House for enterprise.",
     price: { monthly: 200, yearly: 2200 },
@@ -72,52 +75,12 @@ const plans = [
   },
 ];
 
-export default function Pricing({ businessId, userEmail }: { businessId?: string, userEmail?: string }) {
+// 👇 Props updated to accept 'user' object
+export default function Pricing({ businessId, user }: { businessId?: string, user?: any }) {
   const [isAnnual, setIsAnnual] = useState(false);
-  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   
-  // 👇 Initialize Paddle
-  const paddle = usePaddle();
-
-  // 👇 The Logic Function
-  const handleSubscribe = (planName: string) => {
-  // 1. If user is not logged in, redirect to MAIN SITE register
-  if (!businessId || !paddle) {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-    window.location.href = `${siteUrl}/auth/register?isBusiness=true&redirect_to=business_onboarding`;
-    return;
-  }
-
-    // 2. Free plan logic (Optional: handle downgrade here if needed)
-    if (planName === "Free") return;
-
-    setLoadingPlan(planName);
-
-    // 3. Find the correct Price ID based on Toggle State
-    // @ts-ignore (Safety check if plan name matches keys)
-    const priceId = isAnnual 
-      ? PADDLE_PRICES.yearly[planName as keyof typeof PADDLE_PRICES.yearly]
-      : PADDLE_PRICES.monthly[planName as keyof typeof PADDLE_PRICES.monthly];
-
-    if (!priceId) {
-      console.error("Price ID not found for", planName);
-      setLoadingPlan(null);
-      return;
-    }
-
-    // 4. Open Paddle Checkout Overlay
-    paddle.Checkout.open({
-      items: [{ priceId, quantity: 1 }],
-      customer: userEmail ? { email: userEmail } : undefined,
-      customData: { businessId }, 
-      settings: {
-        displayMode: "overlay",
-        theme: "light",
-        successUrl: `${window.location.origin}?success=true`
-      }
-    });
-    setTimeout(() => setLoadingPlan(null), 2000); 
-  };
+  // Simple check: do we have a user object?
+  const isLogged = !!user;
 
   return (
     <section className="py-24 bg-white" id="pricing">
@@ -160,76 +123,90 @@ export default function Pricing({ businessId, userEmail }: { businessId?: string
 
         {/* Pricing Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-          {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={cn(
-                "relative rounded-2xl p-6 flex flex-col h-full transition-all duration-300",
-                plan.popular 
-                  ? "bg-white border-2 border-indigo-600 shadow-xl shadow-indigo-900/10 transform md:-translate-y-2 z-10" 
-                  : "bg-white border border-slate-200 hover:border-indigo-200 hover:shadow-lg"
-              )}
-            >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide shadow-md">
-                  Most Popular
-                </div>
-              )}
+          {plans.map((plan) => {
+            
+            // ⚡️ CONSTRUCT THE LINK LOGIC
+            const planSuffix = isAnnual ? "year" : "month";
+            const planKey = `${plan.id}_${planSuffix}`; // e.g., 'pro_month'
+            
+            let href = "";
+            
+            if (plan.id === "free") {
+                // Free Plan: Go to dashboard if logged in, Register if not
+                href = isLogged ? "/business" : "/auth/register?isBusiness=true&redirect_to=business_onboarding";
+            } else {
+                // Paid Plans: 
+                // Logged In -> Go to Checkout (using the new relative link!)
+                // Logged Out -> Go to Register (passing plan params)
+                href = isLogged 
+                    ? `/checkout?plan=${planKey}` 
+                    : `/auth/register?isBusiness=true&redirect_to=business_onboarding&plan=${planKey}`;
+            }
 
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-slate-900">{plan.name}</h3>
-                <p className="text-slate-500 text-sm mt-2 min-h-[40px] leading-relaxed">
-                  {plan.description}
-                </p>
-              </div>
-
-              <div className="mb-6 pb-6 border-b border-slate-100">
-                <div className="flex items-baseline">
-                  <span className="text-4xl font-extrabold text-slate-900">
-                    ${isAnnual ? plan.price.yearly : plan.price.monthly}
-                  </span>
-                  <span className="text-slate-400 font-medium ml-2">
-                    /{isAnnual ? "yr" : "mo"}
-                  </span>
-                </div>
-                {isAnnual && plan.price.yearly > 0 && (
-                  <p className="text-xs text-emerald-600 mt-2 font-bold bg-emerald-50 inline-block px-2 py-1 rounded-md">
-                    {plan.durationLabel}
-                  </p>
-                )}
-              </div>
-
-              {/* Features List */}
-              <ul className="space-y-4 mb-8 flex-1">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm text-slate-600">
-                    <Check className="w-5 h-5 text-indigo-500 shrink-0" />
-                    <span className="leading-tight">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* 👇 CONNECTED BUTTON */}
-              <button
-                onClick={() => handleSubscribe(plan.name)}
-                disabled={loadingPlan === plan.name}
+            return (
+                <div
+                key={plan.name}
                 className={cn(
-                  "w-full py-3 rounded-lg font-bold text-sm transition-all duration-200 mt-auto shadow-sm flex items-center justify-center gap-2",
-                  plan.popular
-                    ? "bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-500/25"
-                    : "bg-white text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200"
+                    "relative rounded-2xl p-6 flex flex-col h-full transition-all duration-300",
+                    plan.popular 
+                    ? "bg-white border-2 border-indigo-600 shadow-xl shadow-indigo-900/10 transform md:-translate-y-2 z-10" 
+                    : "bg-white border border-slate-200 hover:border-indigo-200 hover:shadow-lg"
                 )}
-              >
-                {loadingPlan === plan.name ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Processing...
-                  </>
-                ) : (
-                  plan.cta
+                >
+                {plan.popular && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide shadow-md">
+                    Most Popular
+                    </div>
                 )}
-              </button>
-            </div>
-          ))}
+
+                <div className="mb-6">
+                    <h3 className="text-xl font-bold text-slate-900">{plan.name}</h3>
+                    <p className="text-slate-500 text-sm mt-2 min-h-[40px] leading-relaxed">
+                    {plan.description}
+                    </p>
+                </div>
+
+                <div className="mb-6 pb-6 border-b border-slate-100">
+                    <div className="flex items-baseline">
+                    <span className="text-4xl font-extrabold text-slate-900">
+                        ${isAnnual ? plan.price.yearly : plan.price.monthly}
+                    </span>
+                    <span className="text-slate-400 font-medium ml-2">
+                        /{isAnnual ? "yr" : "mo"}
+                    </span>
+                    </div>
+                    {isAnnual && plan.price.yearly > 0 && (
+                    <p className="text-xs text-emerald-600 mt-2 font-bold bg-emerald-50 inline-block px-2 py-1 rounded-md">
+                        {plan.durationLabel}
+                    </p>
+                    )}
+                </div>
+
+                {/* Features List */}
+                <ul className="space-y-4 mb-8 flex-1">
+                    {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-3 text-sm text-slate-600">
+                        <Check className="w-5 h-5 text-indigo-500 shrink-0" />
+                        <span className="leading-tight">{feature}</span>
+                    </li>
+                    ))}
+                </ul>
+
+                {/* 👇 REPLACED BUTTON WITH SMART LINK */}
+                <Link
+                    href={href}
+                    className={cn(
+                    "w-full py-3 rounded-lg font-bold text-sm transition-all duration-200 mt-auto shadow-sm flex items-center justify-center gap-2",
+                    plan.popular
+                        ? "bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-500/25"
+                        : "bg-white text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200"
+                    )}
+                >
+                    {isLogged && plan.id !== 'free' ? "Upgrade Now" : plan.cta}
+                </Link>
+                </div>
+            );
+          })}
         </div>
       </div>
     </section>

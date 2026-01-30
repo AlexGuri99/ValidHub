@@ -33,7 +33,7 @@ export default async function BusinessPricingPage() {
     <div className={afacad.className}>
       <PricingUI 
         businessId={businessId} 
-        userEmail={user?.email} 
+        user={user}
       />
     </div>
   );

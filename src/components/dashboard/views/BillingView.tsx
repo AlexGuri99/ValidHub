@@ -295,7 +295,9 @@ export default function BillingView({ business }: { business: BusinessData }) {
                          {paymentMethod?.brand?.toLowerCase() === 'visa' ? (
                             <span className="font-black italic text-blue-800 text-[16px] tracking-tighter">VISA</span>
                          ) : paymentMethod?.brand?.toLowerCase() === 'mastercard' ? (
-                            <div className="flex -space-x-1.5"><div className="w-4 h-4 rounded-full bg-red-500/80"></div><div className="w-4 h-4 rounded-full bg-yellow-500/80"></div></div>
+                            <div className="flex -space-x-1.5">
+                            <div className="w-4 h-4 rounded-full bg-red-500/80"></div>
+                            <div className="w-4 h-4 rounded-full bg-yellow-500/80"></div></div>
                          ) : paymentMethod?.brand?.toLowerCase() === 'amex' ? (
                             <span className="font-bold text-blue-500 text-[16px] uppercase">AMEX</span>
                          ) : (
