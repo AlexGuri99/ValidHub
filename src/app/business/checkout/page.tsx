@@ -117,9 +117,6 @@ export default function CheckoutPage() {
 
       {/* 1. Minimal Header */}
       <header className="bg-white border-b border-slate-200 py-4 px-6 md:px-12 flex items-center justify-between sticky top-0 z-10">
-        <Link href="" className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-sm font-bold">
-          <ArrowLeft className="w-4 h-4" /> Back
-        </Link>
         <div className="flex items-center gap-2">
           <div className="relative h-8 w-8 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg shadow-sm overflow-hidden">
             <Image src="/validhub2.svg" alt="Logo" fill className="object-cover" />

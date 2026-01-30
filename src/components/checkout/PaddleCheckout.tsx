@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { initializePaddle, Paddle } from "@paddle/paddle-js";
+import { useRouter } from "next/navigation";
 
 interface Props {
   priceId: string;
@@ -11,11 +12,19 @@ interface Props {
 
 export default function PaddleCheckout({ priceId, email, userId }: Props) {
   const [paddle, setPaddle] = useState<Paddle>();
+  const router = useRouter();
 
   useEffect(() => {
     initializePaddle({ 
       environment: process.env.NEXT_PUBLIC_PADDLE_ENV === 'production' ? 'production' : 'sandbox',
       token: process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN!,
+      eventCallback: (data) => {
+        // 👈 LISTEN FOR SUCCESS EVENT
+        if (data.name === "checkout.completed") {
+            // Force redirect to dashboard with success flag
+            window.location.href = "/dashboard"; 
+        }
+      }
     }).then((paddleInstance) => {
       if (paddleInstance) {
         setPaddle(paddleInstance);
