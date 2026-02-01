@@ -37,7 +37,7 @@ const plans = [
       "Standard SLA Support"
     ],
     cta: "Start Lite",
-    popular: false,
+    popular: true,
   },
   {
     id: "pro",
@@ -50,12 +50,13 @@ const plans = [
       "9 User Seats",
       "1,000 email invites / mo",
       "Custom CSS Widgets and Badges",
-      "Competitor Analysis",
+      "Competitor Analysis (Coming Soon!)",
       "24h Support Response"
     ],
     cta: "Start Pro Now",
-    popular: true, 
+    popular: false, 
   },
+  /*
   {
     id: "advanced",
     name: "Advanced",
@@ -73,6 +74,7 @@ const plans = [
     cta: "Start Advanced",
     popular: false,
   },
+  */
 ];
 
 // 👇 Props updated to accept 'user' object
@@ -122,7 +124,7 @@ export default function Pricing({ businessId, user }: { businessId?: string, use
         </div>
 
         {/* Pricing Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {plans.map((plan) => {
             
             // ⚡️ CONSTRUCT THE LINK LOGIC
