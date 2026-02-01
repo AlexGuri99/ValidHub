@@ -49,6 +49,10 @@ export default function BusinessTabs({
   return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end gap-2 overflow-x-auto scrollbar-hide border-b border-slate-200">
+
+          <span className="text-sm font-bold text-slate-400 tracking-wider mb-4 mr-2 shrink-0 select-none">
+            Your Products:
+          </span>
           
           {slots.map((slot) => {
             const isBusiness = slot.type === 'business';
