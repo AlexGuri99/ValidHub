@@ -128,3 +128,65 @@ export async function deleteBusiness(businessId: string, confirmEmail: string) {
 
   return { success: true };
 }
+
+export async function updateBusinessLogo(businessId: string, formData: FormData) {
+  const supabase = await createClient();
+  
+  // 1. Auth Check
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  // 2. Permission Check (Verify user is owner/admin of this business)
+  const { data: admin } = await supabase
+    .from('business_admins')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id)
+    .single();
+
+  if (!admin) return { error: "Permission denied." };
+
+  // 3. File Validation
+  const file = formData.get('logo') as File;
+  if (!file) return { error: "No file uploaded." };
+
+  if (file.size > 2 * 1024 * 1024) { // 2MB Limit
+    return { error: "File size must be under 2MB." };
+  }
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return { error: "Only JPG, PNG, and WebP formats are allowed." };
+  }
+
+  // 4. Upload to Supabase Storage
+  // Create a unique path: businessId/timestamp-filename
+  const fileExt = file.name.split('.').pop();
+  const filePath = `${businessId}/${Date.now()}.${fileExt}`;
+
+  const { error: uploadError } = await supabase
+    .storage
+    .from('business-logos')
+    .upload(filePath, file);
+
+  if (uploadError) {
+    console.error("Upload Error:", uploadError);
+    return { error: "Failed to upload image." };
+  }
+
+  // 5. Get Public URL
+  const { data: { publicUrl } } = supabase
+    .storage
+    .from('business-logos')
+    .getPublicUrl(filePath);
+
+  // 6. Update Business Record
+  const { error: dbError } = await supabase
+    .from('businesses')
+    .update({ logo: publicUrl })
+    .eq('id', businessId);
+
+  if (dbError) return { error: "Failed to update business profile." };
+
+  revalidatePath('/business');
+  return { success: true, logoUrl: publicUrl };
+}

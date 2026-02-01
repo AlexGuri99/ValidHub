@@ -33,6 +33,13 @@ const formatDate = (dateString: string) => {
 };
 
 export default function DashboardView({ business }: DashboardViewProps) {
+
+  const isDev = process.env.NODE_ENV === "development";
+  const mainHost = isDev ? "http://localhost:3000" : "https://validhub.net";
+
+  // Clean the domain (remove https:// and trailing /) for the URL path
+  const cleanDomain = business.domain.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
@@ -52,7 +59,7 @@ export default function DashboardView({ business }: DashboardViewProps) {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Link
-                href={`/company/${business.domain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`}
+                href={`${mainHost}/company/${cleanDomain}`}
                 className="hover:underline hover:text-indigo-600 transition-colors"
                 target="_blank"
               >

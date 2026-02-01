@@ -52,15 +52,15 @@ export interface BusinessData {
 export default function BusinessDashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isLoading, setIsLoading] = useState(true);
-  
+
   // Data State
   const [accountTier, setAccountTier] = useState<string>("free");
   const [businesses, setBusinesses] = useState<BusinessData[]>([]);
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  
+
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0); 
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const supabase = createClient();
 
@@ -69,17 +69,17 @@ export default function BusinessDashboard() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-        
+
         setUser(user);
 
         // 1. Fetch Subscription (Long-term Fix)
         // This checks the central 'subscriptions' table for the user's plan
         const { data: subData } = await supabase
-            .from('subscriptions')
-            .select('plan_tier')
-            .eq('profile_id', user.id)
-            .single();
-        
+          .from('subscriptions')
+          .select('plan_tier')
+          .eq('profile_id', user.id)
+          .single();
+
         // Default to 'free' if no record found
         const fetchedTier = subData?.plan_tier || 'free';
         setAccountTier(fetchedTier); // ✅ Now we actually save it
@@ -99,17 +99,17 @@ export default function BusinessDashboard() {
         if (data) {
           // @ts-ignore
           const businessList = data.map(item => item.businesses).filter(Boolean) as BusinessData[];
-          
+
           // 3. OVERRIDE: Apply the fetched Account Tier to all businesses
           const businessesWithTier = businessList.map(b => ({
-             ...b,
-             plan_tier: fetchedTier // Force every business to use the Account Tier
+            ...b,
+            plan_tier: fetchedTier // Force every business to use the Account Tier
           }));
 
           setBusinesses(businessesWithTier);
 
           if (businessesWithTier.length > 0 && !activeBusinessId) {
-             setActiveBusinessId(businessesWithTier[0].id);
+            setActiveBusinessId(businessesWithTier[0].id);
           }
         }
       } catch (error) {
@@ -127,13 +127,13 @@ export default function BusinessDashboard() {
 
   useEffect(() => {
     const updateCounts = async () => {
-        if (!activeBusinessId || activeBusinessId.startsWith('empty')) return;
-        const { count } = await supabase
-            .from('reviews')
-            .select('*', { count: 'exact', head: true })
-            .eq('business_id', activeBusinessId)
-            .eq('viewed', false);
-        setUnreadCount(count || 0);
+      if (!activeBusinessId || activeBusinessId.startsWith('empty')) return;
+      const { count } = await supabase
+        .from('reviews')
+        .select('*', { count: 'exact', head: true })
+        .eq('business_id', activeBusinessId)
+        .eq('viewed', false);
+      setUnreadCount(count || 0);
     };
     updateCounts();
   }, [activeBusinessId]);
@@ -187,7 +187,7 @@ export default function BusinessDashboard() {
     }
 
     if (!activeBusinessId || activeBusinessId.startsWith('empty')) {
-        return <EmptySlotView onCreateClick={() => setIsClaimModalOpen(true)} planTier={currentTier} />;
+      return <EmptySlotView onCreateClick={() => setIsClaimModalOpen(true)} planTier={currentTier} />;
     }
 
     if (activeBusiness?.status === 'pending_verification') {
@@ -195,86 +195,91 @@ export default function BusinessDashboard() {
     }
 
     if (activeBusiness) {
-        // 4. PASS THE EFFECTIVE TIER DOWN
-        // Even if the DB says 'free' for this specific business, the UI will treat it as 'Pro'
-        // based on your account level logic.
-        const effectiveBusinessData = { ...activeBusiness, plan_tier: currentTier };
-        switch (activeTab) {
+      // 4. PASS THE EFFECTIVE TIER DOWN
+      // Even if the DB says 'free' for this specific business, the UI will treat it as 'Pro'
+      // based on your account level logic.
+      const effectiveBusinessData = { ...activeBusiness, plan_tier: currentTier };
+      switch (activeTab) {
         case "Dashboard": return <DashboardView business={effectiveBusinessData} />;
         case "Email Invitations": return <EmailInvitationsView business={effectiveBusinessData} />;
         case "Analytics": return <AnalyticsView businessId={activeBusiness.id} />;
         case "Notifications": return <ReviewsManager businessId={activeBusiness.id} />;
         case "Widgets": return <WidgetsView business={effectiveBusinessData} />;
         case "Billing": return <BillingView business={effectiveBusinessData} />;
-        case "Settings": return <SeatsSettings businessId={activeBusiness.id} planTier={activeBusiness.plan_tier} />;
+        case "Settings": return <SeatsSettings
+          businessId={activeBusiness.id}
+          planTier={activeBusiness.plan_tier}
+          businessName={activeBusiness.name}
+          currentLogo={activeBusiness.logo}
+        />
         default: return <DashboardView business={effectiveBusinessData} />;
-        }
+      }
     }
     return null;
   };
 
   return (
     <div className="min-h-screen pt-32 pb-12 px-4 sm:px-8 bg-slate-50">
-      
+
       {/* 1. REUSED HEADER COMPONENT */}
-      <BusinessHeader activeTab="" onTabChange={() => {}} user={user} />
+      <BusinessHeader activeTab="" onTabChange={() => { }} user={user} />
 
       {/* 2. TAB BAR */}
       {!isLoading && businesses.length > 0 && (
-          <BusinessTabs 
-            currentTier={currentTier}
-            businesses={businesses}
-            activeBusinessId={activeBusinessId}
-            onSelect={setActiveBusinessId}
-          />
+        <BusinessTabs
+          currentTier={currentTier}
+          businesses={businesses}
+          activeBusinessId={activeBusinessId}
+          onSelect={setActiveBusinessId}
+        />
       )}
 
       {/* 3. MAIN WORKSPACE */}
       <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex gap-8">
-        
+
         {/* SIDEBAR */}
         {activeBusinessId && !activeBusinessId.startsWith('empty') && activeBusiness && (
-            <aside className="w-64 flex-shrink-0 hidden lg:block">
-              <div className="sticky top-32"> 
-                  <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
-                    <nav className="space-y-1">
-                    {menuItems.map((item) => {
-                        const Icon = item.icon;
-                        const isActive = activeTab === item.name;
-                        return (
-                        <button
-                            key={item.name}
-                            onClick={() => handleTabChange(item.name)}
-                            className={`w-full flex items-center gap-3 px-4 py-3 text-normal font-bold rounded-xl transition-all ${isActive
-                            ? "bg-indigo-50 text-indigo-600"
-                            : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                        >
-                            <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
-                            {item.name}
-                            {item.badge && (
-                            <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white ml-auto" />
-                            )}
-                        </button>
-                        );
-                    })}
-                    </nav>
-                    <div className="mt-4 pt-4 border-t border-slate-100">
-                        <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-all">
-                            <LogOut className="w-4 h-4" /> Sign Out
-                        </button>
-                    </div>
-                  </div>
+          <aside className="w-64 flex-shrink-0 hidden lg:block">
+            <div className="sticky top-32">
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+                <nav className="space-y-1">
+                  {menuItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.name;
+                    return (
+                      <button
+                        key={item.name}
+                        onClick={() => handleTabChange(item.name)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-normal font-bold rounded-xl transition-all ${isActive
+                          ? "bg-indigo-50 text-indigo-600"
+                          : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                          }`}
+                      >
+                        <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
+                        {item.name}
+                        {item.badge && (
+                          <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white ml-auto" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+                <div className="mt-4 pt-4 border-t border-slate-100">
+                  <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-all">
+                    <LogOut className="w-4 h-4" /> Sign Out
+                  </button>
+                </div>
               </div>
-            </aside>
+            </div>
+          </aside>
         )}
 
         {/* MAIN VIEW */}
         <main className="flex-1 min-w-0">
           {activeBusinessId && !activeBusinessId.startsWith('empty') && (
-             <div className="mb-6 mt-4">
-                <h1 className="text-2xl font-bold text-slate-900">{activeTab}</h1>
-             </div>
+            <div className="mb-6 mt-4">
+              <h1 className="text-2xl font-bold text-slate-900">{activeTab}</h1>
+            </div>
           )}
           {renderContent()}
         </main>

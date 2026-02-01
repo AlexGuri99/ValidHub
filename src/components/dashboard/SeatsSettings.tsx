@@ -2,14 +2,17 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Trash2, Mail, CheckCircle, Clock, Plus, User as UserIcon, Crown, AlertTriangle, Users } from "lucide-react";
+import { Trash2, Mail, CheckCircle, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users } from "lucide-react";
 import ActionModal, { ActionType } from "../ActionModal";
 import { updateEmail } from "@/app/settings/actions";
 import { transferOwnership, removeTeamMember, deleteBusiness } from "@/app/business/settings/actions";
+import LogoUploader from "./LogoUploader";
 
 interface Props {
     businessId: string;
     planTier: string;
+    businessName: string;
+    currentLogo: string | null;
 }
 
 interface TeamMember {
@@ -23,8 +26,7 @@ interface TeamMember {
     } | null;
 }
 
-export default function SeatsSettings({ businessId, planTier }: Props) {
-    // Data State
+export default function SeatsSettings({ businessId, planTier, businessName, currentLogo }: Props) {
     const [members, setMembers] = useState<TeamMember[]>([]);
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -181,6 +183,20 @@ export default function SeatsSettings({ businessId, planTier }: Props) {
 
     return (
         <div className="w-full space-y-8 animate-in fade-in zoom-in-95 duration-300 pb-12">
+
+            {/* 0. BRANDING SECTION (NEW) */}
+            <section>
+                <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <ImageIcon className="w-5 h-5" /> Branding
+                </h2>
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                    <LogoUploader
+                        businessId={businessId}
+                        currentLogo={currentLogo}
+                        businessName={businessName}
+                    />
+                </div>
+            </section>
 
             {/* 1. MY PROFILE */}
             <section>
