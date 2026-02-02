@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { UploadCloud, Loader2, Image as ImageIcon, Trash2 } from "lucide-react";
+import { UploadCloud, Loader2 } from "lucide-react";
 import { updateBusinessLogo } from "@/app/business/settings/actions";
 import Image from "next/image";
 
@@ -45,15 +45,17 @@ export default function LogoUploader({ businessId, currentLogo, businessName }: 
   };
 
   return (
-    <div className="flex items-center gap-6">
+    <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
       {/* 1. Preview Circle */}
       <div className="relative group">
         <div className="w-24 h-24 rounded-2xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shadow-sm">
           {preview ? (
-            <img 
+            <Image 
               src={preview} 
               alt="Logo" 
+              fill
               className={`w-full h-full object-contain p-2 transition-opacity ${isUploading ? 'opacity-50' : 'opacity-100'}`} 
+              unoptimized
             />
           ) : (
             <span className="text-4xl font-bold text-slate-300 select-none">

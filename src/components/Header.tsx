@@ -7,14 +7,14 @@ import AuthModal from './AuthModal';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
 import Image from 'next/image';
-import { Star, Settings, LogOut, Bell } from "lucide-react";
+import { Star, Settings, LogOut, Bell, X, Menu } from "lucide-react";
 
 interface HeaderProps {
     activeTab?: string;
     onTabChange?: (tabName: string) => void;
 }
 
-export default function Header({ activeTab, onTabChange }: HeaderProps) {
+export default function Header({}: HeaderProps) {
     const [isAuthOpen, setIsAuthOpen] = useState(false);
     const [authMode, setAuthMode] = useState<"login" | "register">("login");
     const [user, setUser] = useState<User | null>(null);
@@ -30,7 +30,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
             setUser(user);
         };
         checkUser();
-    }, []);
+    }, [supabase.auth]);
 
     const openAuth = (mode: "login" | "register") => {
         setAuthMode(mode);
@@ -94,8 +94,8 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                     key={tab.name}
                                     href={tab.href}
                                     className={`px-4 py-2 text-normal font-medium rounded-lg transition-all ${active
-                                            ? "bg-white text-black shadow-md"
-                                            : "text-gray-300 hover:text-white hover:bg-white/10"
+                                        ? "bg-white text-black shadow-md"
+                                        : "text-gray-300 hover:text-white hover:bg-white/10"
                                         }`}
                                 >
                                     {tab.name}
@@ -187,6 +187,39 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                                 >
                                     Get Started
                                 </button>
+                            </div>
+                        )}
+                        <button
+                            className="md:hidden p-2 text-white hover:bg-white/10 rounded-lg"
+                            onClick={() => setIsMenuOpen(!isMenuOpen)} // Reuse your existing menu state logic or create a new one
+                        >
+                            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                        </button>
+
+                        {/* 👇 ADD THIS: Mobile Dropdown Menu */}
+                        {isMenuOpen && (
+                            <div className="absolute top-full left-0 right-0 mt-2 mx-4 p-4 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col gap-2 md:hidden animate-in slide-in-from-top-2">
+                                {tabs.map((tab) => (
+                                    <Link
+                                        key={tab.name}
+                                        href={tab.href}
+                                        className="px-4 py-3 text-white font-medium hover:bg-white/10 rounded-xl transition-all"
+                                        onClick={() => setIsMenuOpen(false)}
+                                    >
+                                        {tab.name}
+                                    </Link>
+                                ))}
+                                {!user && (
+                                    <>
+                                        <div className="h-px bg-white/10 my-1" />
+                                        <button onClick={() => { openAuth('login'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-3 text-white font-bold hover:bg-white/10 rounded-xl">
+                                            Log in
+                                        </button>
+                                        <button onClick={() => { openAuth('register'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-3 text-blue-400 font-bold hover:bg-white/10 rounded-xl">
+                                            Get Started
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         )}
                     </div>

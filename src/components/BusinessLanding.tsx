@@ -6,7 +6,7 @@ import MiniComparison from "@/components/MiniComparison";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
-import { checkDomainStatus } from "@/app/business/actions"; // Updated import path
+import { checkDomainStatus } from "@/app/business/actions";
 import { createClient } from "@/utils/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { ShieldCheck, TrendingUp, Scale, History, AlertTriangle, Loader2 } from "lucide-react";
@@ -76,7 +76,7 @@ export default function BusinessLanding() {
             <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-500/10 blur-[120px] rounded-full -z-10" />
 
             {/* 1. HERO SECTION */}
-            <div className="pt-48 pb-20 max-w-7xl mx-auto px-6 sm:px-8">
+            <div className="pt-32 md:pt-48 pb-20 max-w-7xl mx-auto px-6 sm:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
 
                     {/* LEFT: Business Value Prop */}
@@ -214,7 +214,7 @@ export default function BusinessLanding() {
                         <div className="flex flex-col items-start">
                             <div className="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 mb-6"><Scale className="w-6 h-6" /></div>
                             <h3 className="text-xl font-bold text-slate-900 mb-3">Fair Play Forever</h3>
-                            <p className="text-slate-600 leading-relaxed">We reject "pay-to-remove" schemes.</p>
+                            <p className="text-slate-600 leading-relaxed">We reject &quot;pay-to-remove&quot; schemes.</p>
                         </div>
                         <div className="flex flex-col items-start">
                             <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 mb-6"><History className="w-6 h-6" /></div>

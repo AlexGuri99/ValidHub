@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { User } from "@supabase/supabase-js";
 import BusinessHeader from "./BusinessHeader";
-
 import ClaimBusinessModal from "./ClaimBusinessModal";
 import PendingVerification from "./dashboard/PendingVerification";
 import DashboardView from "./dashboard/views/DashboardView";
@@ -27,7 +26,9 @@ import {
   Building2,
   Plus,
   Layers,
-  Mail
+  Mail,
+  Menu,
+  X
 } from "lucide-react";
 
 export interface BusinessData {
@@ -52,6 +53,7 @@ export interface BusinessData {
 export default function BusinessDashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isLoading, setIsLoading] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Data State
   const [accountTier, setAccountTier] = useState<string>("free");
@@ -97,7 +99,7 @@ export default function BusinessDashboard() {
           .eq('profile_id', user.id);
 
         if (data) {
-          // @ts-ignore
+          // @ts-expect-error: Complex join type mismatch with Supabase generated types
           const businessList = data.map(item => item.businesses).filter(Boolean) as BusinessData[];
 
           // 3. OVERRIDE: Apply the fetched Account Tier to all businesses
@@ -119,7 +121,7 @@ export default function BusinessDashboard() {
       }
     };
     fetchBusinessData();
-  }, []);
+  }, [supabase]);
 
   const activeBusiness = businesses.find(b => b.id === activeBusinessId);
 
@@ -136,7 +138,7 @@ export default function BusinessDashboard() {
       setUnreadCount(count || 0);
     };
     updateCounts();
-  }, [activeBusinessId]);
+  }, [activeBusinessId, supabase]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -146,6 +148,7 @@ export default function BusinessDashboard() {
   const handleTabChange = (tabName: string) => {
     setActiveTab(tabName);
     if (tabName === "Notifications") setUnreadCount(0);
+    setIsMobileMenuOpen(false);
   };
 
   const menuItems = [
@@ -157,6 +160,33 @@ export default function BusinessDashboard() {
     { name: "Billing", icon: CreditCard },
     { name: "Settings", icon: Settings },
   ];
+
+  // Extract the Navigation UI to a reusable variable or component
+  const NavigationLinks = () => (
+    <nav className="space-y-1">
+      {menuItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeTab === item.name;
+        return (
+          <button
+            key={item.name}
+            onClick={() => handleTabChange(item.name)}
+            className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold rounded-xl transition-all ${
+              isActive
+                ? "bg-indigo-50 text-indigo-600"
+                : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            <Icon className={`w-5 h-5 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
+            {item.name}
+            {item.badge && (
+              <span className="flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white ml-auto" />
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
 
   const renderContent = () => {
     if (isLoading) {
@@ -176,7 +206,7 @@ export default function BusinessDashboard() {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900 mb-1">No Business Linked</h3>
-              <p className="text-slate-500 text-sm">Looks like you don't have a business or a product listed yet.</p>
+              <p className="text-slate-500 text-sm">Looks like you don&apos;t have a business or a product listed yet.</p>
             </div>
           </div>
           <button onClick={() => setIsClaimModalOpen(true)} className="flex-shrink-0 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-95 flex items-center gap-2">
@@ -232,6 +262,49 @@ export default function BusinessDashboard() {
           activeBusinessId={activeBusinessId}
           onSelect={setActiveBusinessId}
         />
+      )}
+
+      {/* MOBILE MENU BUTTON (Visible only on mobile) */}
+      {activeBusinessId && !activeBusinessId.startsWith('empty') && activeBusiness && (
+        <div className="lg:hidden mt-6 mb-2">
+          <button 
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-lg shadow-sm w-full justify-center"
+          >
+            <Menu className="w-4 h-4" /> Menu: {activeTab}
+          </button>
+        </div>
+      )}
+
+      {/* MOBILE DRAWER OVERLAY */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-[200] lg:hidden">
+          {/* Backdrop */}
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+          
+          {/* Drawer Content */}
+          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white p-4 shadow-2xl animate-in slide-in-from-left duration-200 flex flex-col">
+            <div className="flex justify-between items-center mb-6 px-2">
+              <span className="font-bold text-lg text-slate-900">Menu</span>
+              <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto">
+               <NavigationLinks />
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-slate-100">
+                <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-all">
+                    <LogOut className="w-4 h-4" /> Sign Out
+                </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 3. MAIN WORKSPACE */}
