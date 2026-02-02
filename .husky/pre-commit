@@ -1,0 +1,5 @@
+# Run type checking on the whole project (fast enough usually)
+npm run type-check 
+
+# Run linting and related tests on staged files
+npx lint-staged
