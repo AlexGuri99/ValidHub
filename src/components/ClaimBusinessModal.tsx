@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Lock, Code, Check } from "lucide-react";
+import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Code } from "lucide-react";
 import PostalMime from 'postal-mime';
 
 interface Props {
@@ -15,6 +15,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     const [step, setStep] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [currentUser, setCurrentUser] = useState<any>(null);
 
     // Business Details
@@ -49,12 +50,13 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     useEffect(() => {
         const init = async () => {
             const { data: { user } } = await supabase.auth.getUser();
+             
             setCurrentUser(user);
             // Generate a random token for DNS/Meta verification
             setVerificationToken(crypto.randomUUID().replace(/-/g, '').substring(0, 24));
         };
         init();
-    }, [isOpen]);
+    }, [isOpen, supabase.auth]);
 
     // 2. Auto-fill Name from Domain
     useEffect(() => {
@@ -62,9 +64,9 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             try {
                 const hostname = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('.')[0];
                 setName(hostname.charAt(0).toUpperCase() + hostname.slice(1));
-            } catch (e) { }
+            } catch { }
         }
-    }, [domain]);
+    }, [domain, name]);
 
     // --- LOGIC: Check if Email Matches Domain ---
     const isEmailMatch = () => {
@@ -73,7 +75,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             const userDomain = currentUser.email.split('@')[1].toLowerCase();
             const bizDomain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].toLowerCase();
             return userDomain === bizDomain;
-        } catch (e) {
+        } catch {
             return false;
         }
     };
@@ -143,7 +145,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 setSenderDomainOverride(senderDomain);
             }
 
-        } catch (err) {
+        } catch (err: unknown) {
             console.error(err);
             setError("Could not auto-detect settings. Please fill manually.");
         } finally {
@@ -228,9 +230,9 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             onClaimSuccess();
             onClose();
 
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(err);
-            setError(err.message || "Failed to create business.");
+            setError("Failed to create business.");
         } finally {
             setIsLoading(false);
         }
@@ -268,19 +270,19 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Step 1/4: Business Details</p>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Website</label>
-                            <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
+                            <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Business Name</label>
-                            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
+                            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Public Contact Email</label>
-                            <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="support@company.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500" />
+                            <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="support@company.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
-                            <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-20 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:border-indigo-500 resize-none" />
+                            <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-20 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500 resize-none" />
                         </div>
                         <button onClick={() => setStep(2)} disabled={!domain || !name} className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
                             Next: Verify Ownership
@@ -322,7 +324,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                 </div>
                                 {!isEmailMatch() && (
                                     <div className="absolute top-2 right-2 text-[10px] bg-slate-100 text-slate-500 px-2 py-1 rounded">
-                                        Email doesn't match domain
+                                        Email doesn&apos;t match domain
                                     </div>
                                 )}
                             </button>
@@ -340,7 +342,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     <div>
                                         <h4 className="font-bold text-slate-900">DNS TXT Record</h4>
                                         <p className="text-xs text-slate-500 mt-1">
-                                            Add a text record to your domain's DNS settings.
+                                            Add a text record to your domain&apos;s DNS settings.
                                         </p>
                                     </div>
                                 </div>
@@ -376,8 +378,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     <div className="mt-3 p-3 bg-white border border-slate-200 rounded-lg">
                                         <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Copy Code:</p>
                                         <code className="text-xs font-mono text-slate-800 break-all select-all">
-                                            &lt;meta name="validhub-verify" content="{verificationToken}" /&gt;
-                                        </code>
+                                            &lt;meta name=&quot;validhub-verify&quot; content=&quot;{verificationToken}&quot; /&gt;                                        </code>
                                     </div>
                                 )}
                             </button>
@@ -475,15 +476,15 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">DKIM Selector (Required)</label>
-                                        <input value={dkimSelector} onChange={(e) => setDkimSelector(e.target.value)} placeholder="e.g. google, k1" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
+                                        <input value={dkimSelector} onChange={(e) => setDkimSelector(e.target.value)} placeholder="e.g. google, k1" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Receipt Sender Domain (Optional)</label>
-                                        <input value={senderDomainOverride} onChange={(e) => setSenderDomainOverride(e.target.value)} placeholder={domain || "example.com"} className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
+                                        <input value={senderDomainOverride} onChange={(e) => setSenderDomainOverride(e.target.value)} placeholder={domain || "example.com"} className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
                                     </div>
                                     <div>
                                         <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Unique Identifier (Optional)</label>
-                                        <input value={customIdentifier} onChange={(e) => setCustomIdentifier(e.target.value)} placeholder="e.g. Account: 12345" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
+                                        <input value={customIdentifier} onChange={(e) => setCustomIdentifier(e.target.value)} placeholder="e.g. Account: 12345" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
                                     </div>
                                 </div>
                             )}
@@ -494,7 +495,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                         <CreditCard className="w-4 h-4 text-slate-500" />
                                         <label className="text-xs font-bold text-slate-700 uppercase">Stripe Settings</label>
                                     </div>
-                                    <input value={stripeId} onChange={(e) => setStripeId(e.target.value)} placeholder="Merchant ID (starts with acct_)" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
+                                    <input value={stripeId} onChange={(e) => setStripeId(e.target.value)} placeholder="Merchant ID (starts with acct_)" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
                                 </div>
                             )}
 
@@ -504,7 +505,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                         <Mail className="w-4 h-4 text-slate-500" />
                                         <label className="text-xs font-bold text-slate-700 uppercase">PayPal Settings</label>
                                     </div>
-                                    <input value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} placeholder="PayPal Business Email" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none" />
+                                    <input value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} placeholder="PayPal Business Email" className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
                                 </div>
                             )}
                         </div>

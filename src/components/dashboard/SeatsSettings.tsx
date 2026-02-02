@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Trash2, Mail, CheckCircle, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users } from "lucide-react";
+import { Trash2, Mail, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users } from "lucide-react";
 import ActionModal, { ActionType } from "../ActionModal";
 import { updateEmail } from "@/app/settings/actions";
 import { transferOwnership, removeTeamMember, deleteBusiness } from "@/app/business/settings/actions";
@@ -28,6 +28,7 @@ interface TeamMember {
 
 export default function SeatsSettings({ businessId, planTier, businessName, currentLogo }: Props) {
     const [members, setMembers] = useState<TeamMember[]>([]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
 
@@ -54,7 +55,8 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
     const isUnlimited = limit > 1000;
 
     // Fetch Data
-    const fetchData = async () => {
+    // Wrap in useCallback
+    const fetchData = useCallback(async () => {
         const { data: { user } } = await supabase.auth.getUser();
         setCurrentUser(user);
 
@@ -64,12 +66,14 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
             .eq('business_id', businessId);
 
         if (error) console.error(error);
-        // @ts-ignore
+
+        // @ts-expect-error: Complex join type mismatch with Supabase generated types
         if (data) setMembers(data);
         setLoading(false);
-    };
+    }, [businessId, supabase]); // Add dependencies here
 
-    useEffect(() => { fetchData(); }, [businessId]);
+    // Update useEffect dependency
+    useEffect(() => { fetchData(); }, [fetchData]);
 
     // Helpers
     const getRole = (pid: string) => members.find(m => m.profile_id === pid)?.role;
@@ -117,8 +121,8 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
             if (error) throw error;
             setInviteEmail("");
             fetchData();
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError((err as Error).message || "An error occurred");
         } finally {
             setIsInviting(false);
         }
@@ -231,7 +235,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                             <select
                                 value={selectedNewOwner}
                                 onChange={(e) => setSelectedNewOwner(e.target.value)}
-                                className="flex-1 px-4 py-2 bg-white border border-yellow-300 rounded-lg text-sm focus:outline-none"
+                                className="flex-1 px-4 py-2 bg-white border border-yellow-300 rounded-lg text-sm text-slate-900 focus:outline-none"
                             >
                                 <option value="">Select new owner...</option>
                                 {activeMembers.map(m => (
@@ -270,7 +274,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                                 placeholder="colleague@company.com"
                                 value={inviteEmail}
                                 onChange={(e) => setInviteEmail(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:outline-none"
+                                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
                             />
                         </div>
                         <button
@@ -339,7 +343,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                                 Delete yourself from this business team, you will lose access to the dashboard.
                             </p>
                             <p className="text-xs text-red-700/80 mt-1">
-                                <strong><u>Note:</u> If you're the only one left on the team, this action will delete the business and cannot be undone.</strong>
+                                <strong><u>Note:</u> If you&apos;re the only one left on the team, this action will delete the business and cannot be undone.</strong>
                             </p>
                         </div>
                         <button
@@ -430,7 +434,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                             placeholder={currentUser?.email}
                             value={deleteConfirmationEmail}
                             onChange={(e) => setDeleteConfirmationEmail(e.target.value)}
-                            className="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 focus:ring-red-500 outline-none"
+                            className="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 text-slate-900 focus:ring-red-500 outline-none"
                         />
                         <div className="flex gap-3">
                             <button onClick={() => setShowDeleteBusinessModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-sm">Cancel</button>
