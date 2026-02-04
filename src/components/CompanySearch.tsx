@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { searchCompanies } from "@/app/actions";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 // Define the shape of your business data
 type Business = {
@@ -11,6 +11,7 @@ type Business = {
   name: string;
   slug: string;
   domain: string;
+  logo?: string | null;
 };
 
 export default function CompanySearch() {
@@ -19,7 +20,6 @@ export default function CompanySearch() {
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
 
   // Debounce Logic: Wait 300ms after typing stops before searching
   useEffect(() => {
@@ -89,9 +89,27 @@ export default function CompanySearch() {
                 <li key={company.id} className="border-b border-slate-50 last:border-none">
                   <Link
                     href={`/company/${company.slug}`}
-                    className="block px-5 py-3 hover:bg-slate-50..."
+                    className="flex items-center gap-4 px-5 py-3 hover:bg-slate-50 transition-colors"
                     onClick={() => setIsOpen(false)}
                   >
+                    <div className="flex-shrink-0 w-10 h-10 bg-white border border-slate-100 rounded-lg p-1 flex items-center justify-center shadow-sm">
+                      {company.logo ? (
+                        <Image 
+                          src={company.logo} 
+                          alt={company.name} 
+                          width={52} 
+                          height={52} 
+                          className="object-contain w-full h-full"
+                          unoptimized
+                        />
+                      ) : (
+                        <Image
+                          src={`https://www.google.com/s2/favicons?domain=${company.domain}&sz=64`}
+                          alt="favicon"
+                          className="w-6 h-6 opacity-70"
+                        />
+                      )}
+                    </div>
                     <div>
                       <p className="font-semibold text-slate-900">{company.name}</p>
                       <p className="text-xs text-slate-400">{company.domain}</p>
