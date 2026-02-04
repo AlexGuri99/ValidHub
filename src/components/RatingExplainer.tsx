@@ -57,9 +57,9 @@ export default function RatingExplainer() {
                   {/* Foreground Star (Filled - Animated) */}
                   <motion.div
                     initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ 
-                        opacity: i <= starStep ? 1 : 0,
-                        scale: i <= starStep ? 1.2 : 0.8 // Pop effect
+                    animate={{
+                      opacity: i <= starStep ? 1 : 0,
+                      scale: i <= starStep ? 1.2 : 0.8 // Pop effect
                     }}
                     transition={{ duration: 0.2 }}
                     className="absolute inset-0 text-yellow-400"
@@ -73,10 +73,10 @@ export default function RatingExplainer() {
             </div>
 
             <div className="text-center">
-                <p className="text-sm text-slate-800 font-bold mb-1">Weighted Verification</p>
-                <p className="text-[13px] text-slate-500 leading-relaxed">
-                    We prioritize truth. Gold (ZK) & Silver (PDF) reviews hold more weight than unverified feedback, preventing bot inflation.
-                </p>
+              <p className="text-sm text-slate-800 font-bold mb-1">Weighted Verification</p>
+              <p className="text-[13px] text-slate-500 leading-relaxed">
+                Every review is verified. Gold (ZK) proofs carry <strong>100% weight</strong>, while Silver (AI) analysis carries <strong>75% weight</strong>.
+              </p>
             </div>
           </motion.div>
         )}
