@@ -205,11 +205,9 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                     receipt_identifier_string: activeMethods.includes('domain') ? customIdentifier : null,
                     stripe_merchant_id: activeMethods.includes('stripe') ? stripeId : null,
                     paypal_merchant_email: activeMethods.includes('paypal') ? paypalEmail : null,
-
-                    // NEW FIELDS FOR VERIFICATION
                     status: status,
                     is_verified: isInstantVerified,
-                    verification_token: verificationToken, // Save the token regardless of method
+                    verification_token: verificationToken,
                 })
                 .select()
                 .single();
@@ -226,6 +224,16 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                 });
 
             if (adminError) throw adminError;
+
+            const { error: usageError } = await supabase
+                .from('business_usage')
+                .insert({
+                    business_id: businessData.id,
+                    emails_sent: 0,
+                    email_limit: 100
+                });
+
+            if (usageError) console.error("Failed to init usage:", usageError);
 
             onClaimSuccess();
             onClose();
