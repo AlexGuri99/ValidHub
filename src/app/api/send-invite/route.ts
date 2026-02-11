@@ -1,22 +1,28 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/utils/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js"; 
+import { createClient as createAuthClient } from "@/utils/supabase/server"; // 👈 New Import
 import { sendReviewInvite } from "@/utils/send-email";
 
 export async function POST(req: Request) {
   try {
-    // 1. Create Supabase Client
-    const supabase = await createClient();
-
-    // 2. Authenticate User
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    // --- 1. AUTHENTICATION (Use Cookie Client) ---
+    // This reads the browser cookies to verify the user is logged in
+    const supabaseAuth = await createAuthClient();
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
     
     if (authError || !user) {
       console.error("❌ Auth Error:", authError);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // --- 2. DATABASE ACCESS (Use Admin Client) ---
+    // This uses the Service Role Key to bypass RLS permissions for writing logs/usage
+    const supabaseAdmin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+
     // 3. Parse Request Body
-    // We parse this early to make sure the data is actually arriving
     const body = await req.json();
     console.log("📩 Sending invite to:", body.customerEmail); 
     
@@ -27,8 +33,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // 4. Check Usage Limits
-    const { data: usage, error: usageError } = await supabase
+    // DUPLICATE CHECK (Using Admin Client)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const { data: recentInvite } = await supabaseAdmin
+      .from('invite_logs')
+      .select('sent_at')
+      .eq('business_id', businessId)
+      .eq('customer_email', customerEmail)
+      .gte('sent_at', thirtyDaysAgo.toISOString())
+      .maybeSingle();
+
+    if (recentInvite) {
+      console.log("⚠️ Skipping invite: User invited recently.");
+      return NextResponse.json({ success: false, skipped: true, message: "User invited in last 30 days." });
+    }
+
+    // 4. Check Usage Limits (Using Admin Client)
+    const { data: usage, error: usageError } = await supabaseAdmin
       .from('business_usage')
       .select('emails_sent, email_limit')
       .eq('business_id', businessId)
@@ -37,7 +60,7 @@ export async function POST(req: Request) {
     // If table doesn't exist or row is missing, handle it gracefully
     if (usageError || !usage) {
       console.log("⚠️ No usage record found, creating one for:", businessId);
-      const { error: insertError } = await supabase
+      const { error: insertError } = await supabaseAdmin
         .from('business_usage')
         .insert({ business_id: businessId });
       
@@ -46,7 +69,6 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Database error: Could not init usage." }, { status: 500 });
       }
       
-      // Return a temporary error asking them to try again (since the row just got created)
       return NextResponse.json({ error: "Initializing account, please try again." }, { status: 500 });
     }
 
@@ -67,8 +89,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Failed to send email", details: emailResult.error }, { status: 500 });
     }
 
-    // 6. Increment Usage Count
-    const { error: updateError } = await supabase
+    // HISTORY LOG (Using Admin Client)
+    await supabaseAdmin.from('invite_logs').insert({
+      business_id: businessId,
+      customer_email: customerEmail,
+      customer_name: customerName,
+      status: 'sent'
+    });
+
+    // 6. Increment Usage Count (Using Admin Client)
+    const { error: updateError } = await supabaseAdmin
       .from('business_usage')
       .update({ emails_sent: usage.emails_sent + 1 })
       .eq('business_id', businessId);
@@ -80,7 +110,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true });
 
   } catch (error: unknown) {
-    // ✅ FIX: Changed 'any' to 'unknown' and added type check
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     
     console.error("🔥 API ROUTE CRASH:", error);

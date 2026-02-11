@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { createClient } from "@/utils/supabase/client"; // 👈 Import Supabase
+import { createClient } from "@/utils/supabase/client";
 import { Send, Upload, FileText, History, AlertCircle, Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,7 +22,7 @@ export default function EmailInvitationsView({ business }: Props) {
 
   // --- 1. REAL STATE ---
   const [loadingUsage, setLoadingUsage] = useState(true);
-  const [usage, setUsage] = useState({ sent: 0, limit: 100 }); // Default
+  const [usage, setUsage] = useState({ sent: 0, limit: 100 });
   const [isSending, setIsSending] = useState(false);
 
   // Calculate stats
@@ -91,6 +91,40 @@ export default function EmailInvitationsView({ business }: Props) {
       setIsSending(false);
     }
   };
+
+  // HISTORY LOGIC START
+  interface InviteLog {
+    id: string;
+    customer_email: string;
+    customer_name: string;
+    status: string;
+    sent_at: string;
+  }
+
+  const [historyLogs, setHistoryLogs] = useState<InviteLog[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const fetchHistory = useCallback(async () => {
+    setLoadingHistory(true);
+    const { data } = await supabase
+      .from('invite_logs')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('sent_at', { ascending: false })
+      .limit(20);
+
+    if (data) {
+      setHistoryLogs(data as InviteLog[]);
+    }
+    setLoadingHistory(false);
+  }, [business.id, supabase]);
+
+  // Fetch history when the tab is opened
+  useEffect(() => {
+    if (activeSubTab === 'history') {
+      fetchHistory();
+    }
+  }, [activeSubTab, fetchHistory]);
 
   return (
     <div className="max-w-5xl animate-in fade-in zoom-in-95 duration-300">
@@ -238,11 +272,56 @@ export default function EmailInvitationsView({ business }: Props) {
           </div>
         )}
 
-        {/* C. HISTORY LOG (Static for now) */}
+        {/* C. HISTORY LOG (Dynamic) */}
         {activeSubTab === "history" && (
-          <div className="text-center py-12 text-slate-500">
-            <History className="w-12 h-12 mx-auto mb-3 opacity-20" />
-            <p>History log coming soon.</p>
+          <div>
+            <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-bold text-slate-900">Recent Invites</h3>
+                <button 
+                  onClick={fetchHistory} 
+                  className="text-sm text-indigo-600 font-bold hover:underline flex items-center gap-1"
+                >
+                   Refresh
+                </button>
+            </div>
+            
+            <div className="overflow-hidden border border-slate-200 rounded-xl">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs">
+                  <tr>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Sent Date</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loadingHistory ? (
+                     <tr><td colSpan={3} className="p-8 text-center text-slate-500">Loading history...</td></tr>
+                  ) : historyLogs.length === 0 ? (
+                     <tr><td colSpan={3} className="p-8 text-center text-slate-500">No invites sent yet.</td></tr>
+                  ) : (
+                    historyLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {log.customer_name} <br/>
+                          <span className="text-xs text-slate-400 font-normal">{log.customer_email}</span>
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                            {new Date(log.sent_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold capitalize ${
+                            log.status === 'sent' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {log.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
