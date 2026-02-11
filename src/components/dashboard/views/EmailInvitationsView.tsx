@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Send, Upload, FileText, History, AlertCircle, Mail, Loader2 } from "lucide-react";
+import { Send, Upload, FileText, History, AlertCircle, Mail, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 interface BusinessProps {
@@ -24,6 +24,7 @@ export default function EmailInvitationsView({ business }: Props) {
   const [loadingUsage, setLoadingUsage] = useState(true);
   const [usage, setUsage] = useState({ sent: 0, limit: 100 });
   const [isSending, setIsSending] = useState(false);
+  const [warningMessage, setWarningMessage] = useState<string | null>(null);
 
   // Calculate stats
   const remaining = Math.max(0, usage.limit - usage.sent);
@@ -78,7 +79,22 @@ export default function EmailInvitationsView({ business }: Props) {
 
       if (!res.ok) throw new Error(data.error || "Failed to send invite");
 
-      toast.success(`Invitation sent to ${quickForm.email}!`);
+      // CHECK 1: Handle Skipped (Duplicate)
+      if (data.skipped) {
+        setWarningMessage(data.message);
+        // Auto-hide after 5 seconds
+        setTimeout(() => setWarningMessage(null), 5000);
+        return;
+      }
+
+      // CHECK 2: Handle Success
+      if (data.success) {
+        toast.success(`Invitation sent to ${quickForm.email}!`);
+
+        // Only update usage if actually sent
+        setUsage(prev => ({ ...prev, sent: prev.sent + 1 }));
+        setQuickForm({ name: "", email: "", orderId: "" });
+      }
 
       // Update local usage immediately without waiting for re-fetch
       setUsage(prev => ({ ...prev, sent: prev.sent + 1 }));
@@ -185,8 +201,8 @@ export default function EmailInvitationsView({ business }: Props) {
               key={tab.id}
               onClick={() => setActiveSubTab(tab.id as TabId)}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-lg transition-all ${isActive
-                  ? "bg-white text-indigo-600 shadow-sm border border-slate-200/60"
-                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/50"
+                ? "bg-white text-indigo-600 shadow-sm border border-slate-200/60"
+                : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/50"
                 }`}
             >
               <Icon className="w-4 h-4" />
@@ -202,6 +218,20 @@ export default function EmailInvitationsView({ business }: Props) {
         {/* A. QUICK INVITE */}
         {activeSubTab === "quick" && (
           <div className="max-w-lg">
+
+            {/* 🔔 WARNING ALERT */}
+            {warningMessage && (
+              <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-amber-800">Duplicate Invite -</h4>
+                </div>
+                <div>
+                  <p className="text-sm text-amber-700">{warningMessage}</p>
+                </div>
+              </div>
+            )}
+
             <h3 className="text-lg font-bold text-slate-900 mb-4">Send a single invitation</h3>
             <form onSubmit={handleQuickSend} className="space-y-4">
               <div>
@@ -276,15 +306,15 @@ export default function EmailInvitationsView({ business }: Props) {
         {activeSubTab === "history" && (
           <div>
             <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold text-slate-900">Recent Invites</h3>
-                <button 
-                  onClick={fetchHistory} 
-                  className="text-sm text-indigo-600 font-bold hover:underline flex items-center gap-1"
-                >
-                   Refresh
-                </button>
+              <h3 className="text-lg font-bold text-slate-900">Recent Invites</h3>
+              <button
+                onClick={fetchHistory}
+                className="text-sm text-indigo-600 font-bold hover:underline flex items-center gap-1"
+              >
+                Refresh
+              </button>
             </div>
-            
+
             <div className="overflow-hidden border border-slate-200 rounded-xl">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs">
@@ -296,23 +326,26 @@ export default function EmailInvitationsView({ business }: Props) {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loadingHistory ? (
-                     <tr><td colSpan={3} className="p-8 text-center text-slate-500">Loading history...</td></tr>
+                    <tr><td colSpan={3} className="p-8 text-center text-slate-500">Loading history...</td></tr>
                   ) : historyLogs.length === 0 ? (
-                     <tr><td colSpan={3} className="p-8 text-center text-slate-500">No invites sent yet.</td></tr>
+                    <tr><td colSpan={3} className="p-8 text-center text-slate-500">No invites sent yet.</td></tr>
                   ) : (
                     historyLogs.map((log) => (
                       <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          {log.customer_name} <br/>
+                          {log.customer_name} <br />
                           <span className="text-xs text-slate-400 font-normal">{log.customer_email}</span>
                         </td>
                         <td className="px-4 py-3 text-slate-500">
-                            {new Date(log.sent_at).toLocaleDateString()}
+                          {new Date(log.sent_at).toLocaleDateString('en-GB', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          }).replace(/ /g, '-')}
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold capitalize ${
-                            log.status === 'sent' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
-                          }`}>
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold capitalize ${log.status === 'sent' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
+                            }`}>
                             {log.status}
                           </span>
                         </td>

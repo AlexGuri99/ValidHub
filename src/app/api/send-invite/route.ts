@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
     if (recentInvite) {
       console.log("⚠️ Skipping invite: User invited recently.");
-      return NextResponse.json({ success: false, skipped: true, message: "User invited in last 30 days." });
+      return NextResponse.json({ success: false, skipped: true, message: "User was invited in the last 30 days." });
     }
 
     // 4. Check Usage Limits (Using Admin Client)
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     // Check if limit exceeded
     if (usage.emails_sent >= usage.email_limit) {
       return NextResponse.json(
-        { error: "Monthly email limit reached. Please upgrade your plan." }, 
+        { error: "Monthly email limit reached, consider upgrading your plan." }, 
         { status: 402 }
       );
     }
