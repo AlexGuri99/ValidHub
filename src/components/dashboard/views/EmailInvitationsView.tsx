@@ -232,7 +232,7 @@ export default function EmailInvitationsView({ business }: Props) {
               <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-amber-800">Duplicate Invite -</h4>
+                  <h4 className="text-sm font-bold text-amber-800">Duplicate Invite</h4>
                 </div>
                 <div>
                   <p className="text-sm text-amber-700">{warningMessage}</p>
@@ -296,6 +296,16 @@ export default function EmailInvitationsView({ business }: Props) {
         {/* B. BULK UPLOAD */}
         {activeSubTab === "bulk" && (
           <div>
+            {/* 🔔 WARNING ALERT (For Bulk Results) */}
+            {warningMessage && (
+              <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 shadow-sm">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-amber-900">Duplicate Invite</h4>
+                  <p className="text-sm text-amber-800 mt-1">{warningMessage}</p>
+                </div>
+              </div>
+            )}
             {/* STATE 1: UPLOAD ZONE (Show only if no data) */}
             {csvData.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center py-12 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
@@ -379,8 +389,9 @@ export default function EmailInvitationsView({ business }: Props) {
                          
                          setIsSending(true);
                          let successCount = 0;
+                         let skippedCount = 0;
                          
-                         // Simple loop to send one by one
+                         // Loop through all rows
                          for (const row of csvData) {
                              try {
                                  const res = await fetch("/api/send-invite", {
@@ -392,14 +403,34 @@ export default function EmailInvitationsView({ business }: Props) {
                                          customerName: row.name,
                                      }),
                                  });
-                                 if (res.ok) successCount++;
+                                 
+                                 const data = await res.json();
+                                 
+                                 if (data.success) {
+                                     successCount++;
+                                 } else if (data.skipped) {
+                                     skippedCount++;
+                                 }
                              } catch (err) {
                                  console.error(err);
                              }
                          }
                          
                          setIsSending(false);
-                         toast.success(`Sent ${successCount} emails!`);
+
+                         // 🔔 LOGIC: Show different messages based on results
+                         if (skippedCount > 0) {
+                             // Mixed Result: Some sent, some skipped
+                             setWarningMessage(`${successCount} emails sent. ${skippedCount} were skipped (already invited recently).`);
+                             setTimeout(() => setWarningMessage(null), 8000); // Show for 8 seconds
+                         } else if (successCount > 0) {
+                             // Perfect Result
+                             toast.success(`Success! Sent ${successCount} emails.`);
+                         } else {
+                             // All failed
+                             toast.error("Failed to send emails. Please try again.");
+                         }
+
                          setCsvData([]); // Clear table
                          fetchUsage(); // Refresh stats
                          fetchHistory(); // Refresh history
