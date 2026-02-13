@@ -106,7 +106,10 @@ export default function CompanySearch() {
                         <Image
                           src={`https://www.google.com/s2/favicons?domain=${company.domain}&sz=64`}
                           alt="favicon"
+                          width={24}
+                          height={24}
                           className="w-6 h-6 opacity-70"
+                          unoptimized
                         />
                       )}
                     </div>
