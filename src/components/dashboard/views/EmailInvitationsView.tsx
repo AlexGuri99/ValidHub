@@ -52,6 +52,14 @@ export default function EmailInvitationsView({ business }: Props) {
   const [quickForm, setQuickForm] = useState({ name: "", email: "", orderId: "" });
   const [templateSubject, setTemplateSubject] = useState("How was your experience with {{company_name}}?");
 
+  // --- BULK UPLOAD STATE ---
+  interface CsvRow {
+    name: string;
+    email: string;
+    orderId: string;
+  }
+  const [csvData, setCsvData] = useState<CsvRow[]>([]);
+
   // --- 3. HANDLE SEND (Connects to /api/send-invite) ---
   const handleQuickSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,20 +293,191 @@ export default function EmailInvitationsView({ business }: Props) {
           </div>
         )}
 
-        {/* B. BULK UPLOAD (Placeholder for now) */}
+        {/* B. BULK UPLOAD */}
         {activeSubTab === "bulk" && (
-          <div className="flex flex-col items-center justify-center text-center py-12 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-            <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4">
-              <Upload className="w-8 h-8 text-indigo-500" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Upload CSV File</h3>
-            <p className="text-slate-500 max-w-sm mb-6 text-sm">
-              Drag and drop a CSV file here with columns: <code>name</code>, <code>email</code>, <code>order_id</code>.
-            </p>
-            <button className="px-6 py-2.5 bg-white border border-slate-300 font-bold text-slate-700 rounded-lg hover:bg-slate-50 transition-all">
-              Select File
-            </button>
-            <p className="text-xs text-slate-400 mt-4">Max 100 rows per upload.</p>
+          <div>
+            {/* STATE 1: UPLOAD ZONE (Show only if no data) */}
+            {csvData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4">
+                  <Upload className="w-8 h-8 text-indigo-500" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Upload CSV File</h3>
+                <p className="text-slate-500 max-w-sm mb-6 text-sm">
+                  Drag and drop a CSV file here with columns: <code>name</code>, <code>email</code>, <code>order_id</code>.
+                </p>
+
+                {/* Hidden Input Triggered by Label */}
+                <input
+                  type="file"
+                  accept=".csv"
+                  className="hidden"
+                  id="csv-upload"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+
+                    const text = await file.text();
+                    const rows = text.split("\n").slice(1); // Skip header
+                    const parsed = rows
+                      .map(row => {
+                        const [name, email, order_id] = row.split(",");
+                        // Basic cleanup
+                        return { 
+                          name: name?.trim() || "", 
+                          email: email?.trim() || "", 
+                          orderId: order_id?.trim() || "" 
+                        };
+                      })
+                      .filter(r => r.email.includes("@")); // Basic validation
+
+                    if (parsed.length === 0) {
+                      toast.error("No valid emails found in CSV.");
+                      return;
+                    }
+                    if (parsed.length > 100) {
+                      toast.error("Max 100 rows allowed.");
+                      return;
+                    }
+                    
+                    setCsvData(parsed);
+                    toast.success(`Loaded ${parsed.length} contacts.`);
+                    // Reset the input value so you can re-upload the same file if needed
+                    e.target.value = '';
+                  }}
+                />
+
+                <label 
+                  htmlFor="csv-upload"
+                  className="px-6 py-2.5 bg-white border border-slate-300 font-bold text-slate-700 rounded-lg hover:bg-slate-50 transition-all cursor-pointer shadow-sm"
+                >
+                  Select File
+                </label>
+                <p className="text-xs text-slate-400 mt-4">Max 100 rows per upload.</p>
+              </div>
+            ) : (
+              /* STATE 2: PREVIEW TABLE (Show if data exists) */
+              <div className="animate-in fade-in slide-in-from-bottom-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">Review & Send</h3>
+                    <p className="text-sm text-slate-500">You can edit details directly in the table below.</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => setCsvData([])}
+                      className="px-4 py-2 text-sm font-bold text-slate-600 hover:text-slate-900"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={async () => {
+                         if (remaining < csvData.length) {
+                             toast.error(`Not enough credits. You need ${csvData.length}, but have ${remaining}.`);
+                             return;
+                         }
+                         
+                         setIsSending(true);
+                         let successCount = 0;
+                         
+                         // Simple loop to send one by one
+                         for (const row of csvData) {
+                             try {
+                                 const res = await fetch("/api/send-invite", {
+                                     method: "POST",
+                                     headers: { "Content-Type": "application/json" },
+                                     body: JSON.stringify({
+                                         businessId: business.id,
+                                         customerEmail: row.email,
+                                         customerName: row.name,
+                                     }),
+                                 });
+                                 if (res.ok) successCount++;
+                             } catch (err) {
+                                 console.error(err);
+                             }
+                         }
+                         
+                         setIsSending(false);
+                         toast.success(`Sent ${successCount} emails!`);
+                         setCsvData([]); // Clear table
+                         fetchUsage(); // Refresh stats
+                         fetchHistory(); // Refresh history
+                      }}
+                      disabled={isSending}
+                      className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-md transition-all flex items-center gap-2"
+                    >
+                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                      Send {csvData.length} Emails
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl overflow-hidden max-h-[400px] overflow-y-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs sticky top-0">
+                      <tr>
+                        <th className="px-4 py-3">Name</th>
+                        <th className="px-4 py-3">Email</th>
+                        <th className="px-4 py-3">Order ID</th>
+                        <th className="px-4 py-3 w-10"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white">
+                      {csvData.map((row, index) => (
+                        <tr key={index} className="group hover:bg-slate-50">
+                          <td className="p-2">
+                            <input 
+                              value={row.name}
+                              onChange={(e) => {
+                                const newData = [...csvData];
+                                newData[index].name = e.target.value;
+                                setCsvData(newData);
+                              }}
+                              className="w-full bg-transparent border-none focus:ring-0 p-1 font-medium text-slate-900"
+                            />
+                          </td>
+                          <td className="p-2">
+                            <input 
+                              value={row.email}
+                              onChange={(e) => {
+                                const newData = [...csvData];
+                                newData[index].email = e.target.value;
+                                setCsvData(newData);
+                              }}
+                              className="w-full bg-transparent border-none focus:ring-0 p-1 text-slate-600"
+                            />
+                          </td>
+                          <td className="p-2">
+                            <input 
+                              value={row.orderId}
+                              onChange={(e) => {
+                                const newData = [...csvData];
+                                newData[index].orderId = e.target.value;
+                                setCsvData(newData);
+                              }}
+                              className="w-full bg-transparent border-none focus:ring-0 p-1 text-slate-400"
+                              placeholder="-"
+                            />
+                          </td>
+                          <td className="p-2 text-center">
+                            <button 
+                              onClick={() => {
+                                const newData = csvData.filter((_, i) => i !== index);
+                                setCsvData(newData);
+                              }}
+                              className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                            >
+                              &times;
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

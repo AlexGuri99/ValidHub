@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AuthModal from './AuthModal';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
 import Image from 'next/image';
-import { Settings, LogOut, Bell, LayoutDashboard, Star } from "lucide-react";
+import { Settings, LogOut, LayoutDashboard} from "lucide-react";
 
 interface HeaderProps {
     activeTab?: string;
@@ -31,11 +30,6 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
     const handleSignOut = async () => {
         await supabase.auth.signOut();
         window.location.href = "/";
-    };
-
-    const getUserName = () => {
-        if (!user || !user.email) return "User";
-        return user.email.split('@')[0];
     };
 
     // Navigation Logic
@@ -119,15 +113,6 @@ export default function BusinessHeader({ activeTab, onTabChange, user }: HeaderP
                             // LOGGED IN VIEW
                             <div className="flex items-center gap-4">
                                 {/* If we are on the landing page, show "Go to Dashboard" */}
-                                {showTabs ? (
-                                    <a 
-                                        href={dashboardUrl}
-                                        className="hidden sm:flex items-center gap-2 px-5 py-2.5 bg-white text-slate-900 font-bold rounded-xl hover:bg-indigo-50 transition-all shadow-lg text-sm"
-                                    >
-                                        <LayoutDashboard className="w-4 h-4" />
-                                        Dashboard
-                                    </a>
-                                ) : null}
 
                                 <div className="relative">
                                     {/* User Menu Button */}
