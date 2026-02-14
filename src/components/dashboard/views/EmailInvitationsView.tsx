@@ -23,23 +23,48 @@ export default function EmailInvitationsView({ business }: Props) {
   // --- 1. REAL STATE ---
   const [loadingUsage, setLoadingUsage] = useState(true);
   const [usage, setUsage] = useState({ sent: 0, limit: 100 });
+  const [dailyUsage, setDailyUsage] = useState({ sent: 0, limit: 10 });
   const [isSending, setIsSending] = useState(false);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
 
   // Calculate stats
   const remaining = Math.max(0, usage.limit - usage.sent);
-  const progressPercent = Math.min(100, (usage.sent / usage.limit) * 100);
 
   // --- 2. FETCH USAGE DATA ---
   const fetchUsage = useCallback(async () => {
-    const { data } = await supabase
+    setLoadingUsage(true);
+    
+    // 1. Get Monthly Usage & Plan Limit
+    const { data: monthlyData } = await supabase
       .from('business_usage')
       .select('emails_sent, email_limit')
       .eq('business_id', business.id)
       .single();
 
-    if (data) {
-      setUsage({ sent: data.emails_sent, limit: data.email_limit });
+    if (monthlyData) {
+      setUsage({ sent: monthlyData.emails_sent, limit: monthlyData.email_limit });
+
+      // 2. Calculate Daily Limit based on Monthly Plan
+      // (Free=10, Lite=50, Pro=200)
+      let calculatedDailyLimit = 10;
+      if (monthlyData.email_limit >= 1000) calculatedDailyLimit = 200;
+      else if (monthlyData.email_limit >= 500) calculatedDailyLimit = 50;
+
+      // 3. Count Today's Emails (Client-side Date)
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const { count } = await supabase
+        .from('invite_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('business_id', business.id)
+        .eq('status', 'sent')
+        .gte('sent_at', startOfDay.toISOString());
+
+      setDailyUsage({ 
+        sent: count || 0, 
+        limit: calculatedDailyLimit 
+      });
     }
     setLoadingUsage(false);
   }, [business.id, supabase]);
@@ -169,26 +194,65 @@ export default function EmailInvitationsView({ business }: Props) {
 
         {/* Usage Card (Connected to Real DB) */}
         <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm min-w-[280px]">
-          <div className="flex justify-between text-sm font-bold mb-2">
-            <span className="text-slate-700">Monthly Invites</span>
-            {loadingUsage ? (
-              <span className="text-slate-400 text-xs">Loading...</span>
-            ) : (
-              <span className={remaining < 10 ? "text-red-600" : "text-indigo-600"}>
-                {usage.sent} / {usage.limit}
-              </span>
-            )}
-          </div>
-          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${remaining < 10 ? 'bg-red-500' : 'bg-indigo-500'}`}
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+          
+          {/* CALCULATE PERCENTAGES */}
+          {(() => {
+            const dailyPercent = Math.min(100, (dailyUsage.sent / dailyUsage.limit) * 100);
+            const monthlyPercent = Math.min(100, (usage.sent / usage.limit) * 100);
+            
+            const isDailyDanger = dailyPercent >= 90;
+            const isMonthlyDanger = monthlyPercent >= 90;
+
+            return (
+              <>
+                {/* 1. DAILY LIMIT SECTION */}
+                <div className="mb-4 border-b border-slate-100 pb-4">
+                  <div className="flex justify-between items-center text-sm font-bold mb-2">
+                      <span className="text-slate-700">Daily Limit</span>
+                      {loadingUsage ? (
+                        <span className="text-slate-400 text-xs">Loading...</span>
+                      ) : (
+                        <span className={isDailyDanger ? "text-red-600" : "text-indigo-600"}>
+                          {dailyUsage.sent} / {dailyUsage.limit}
+                        </span>
+                      )}
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                      <div 
+                        className={`h-full rounded-full transition-all duration-500 ${isDailyDanger ? 'bg-red-500' : 'bg-indigo-500'}`} 
+                        style={{ width: `${dailyPercent}%` }} 
+                      />
+                  </div>
+                </div>
+
+                {/* 2. MONTHLY LIMIT SECTION */}
+                <div className="mb-1">
+                  <div className="flex justify-between items-center text-sm font-bold mb-2">
+                    <span className="text-slate-700">Monthly Invites</span>
+                    {loadingUsage ? (
+                        <span className="text-slate-400 text-xs">Loading...</span>
+                    ) : (
+                        <span className={isMonthlyDanger ? "text-red-600" : "text-indigo-600"}>
+                        {usage.sent} / {usage.limit}
+                        </span>
+                    )}
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-500 ${isMonthlyDanger ? 'bg-red-500' : 'bg-indigo-500'}`} 
+                      style={{ width: `${monthlyPercent}%` }} 
+                    />
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+          
+          {/* UPGRADE NUDGE */}
           {business.plan_tier === 'free' && (
-            <div className="mt-2 text-xs text-slate-400 flex items-center gap-1">
+            <div className="mt-3 text-xs text-slate-400 flex items-center gap-1">
               <AlertCircle className="w-3 h-3" />
-              <span>Upgrade to Pro for 1,000 invites.</span>
+              <span>Upgrade to Lite or Pro for higher limits!</span>
             </div>
           )}
         </div>
