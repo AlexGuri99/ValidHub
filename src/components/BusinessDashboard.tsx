@@ -80,11 +80,11 @@ export default function BusinessDashboard() {
           .from('subscriptions')
           .select('plan_tier')
           .eq('profile_id', user.id)
-          .single();
+          .maybeSingle();
 
         // Default to 'free' if no record found
         const fetchedTier = subData?.plan_tier || 'free';
-        setAccountTier(fetchedTier); // ✅ Now we actually save it
+        setAccountTier(fetchedTier);
 
         // 2. Fetch Businesses
         const { data } = await supabase

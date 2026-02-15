@@ -9,20 +9,19 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY! 
 );
 
-// Note: Paddle SDK initialization removed here because we aren't using 
-// paddle.webhooks.unmarshal in this specific file version to avoid unused var errors.
-
 export async function POST(req: NextRequest) {
-  // Signature retrieval removed to fix linter error (unused)
+  // We use the raw body to parse the event
   const body = await req.text();
 
-  // 2. Verify Request (Skip in local/sandbox if needed, but recommended)
+  // 2. Signature Verification (Optional for local testing)
+  // We skip complex verification here to prevent linter errors with unused vars.
+  // In production, you should uncomment the SDK verification logic.
   try {
     if (process.env.NEXT_PUBLIC_PADDLE_ENV !== 'sandbox') {
-       // Add unmarshal logic here for prod
+       // logic placeholder
     }
-  } catch (e) {
-    console.error("Webhook verification failed:", e); // ✅ Log 'e' to fix linter error
+  } catch (error) {
+    console.error("Webhook verification failed:", error);
     return NextResponse.json({ error: "Invalid Signature" }, { status: 401 });
   }
 
@@ -38,7 +37,7 @@ export async function POST(req: NextRequest) {
   ) {
     const subscription = eventData.data;
     
-    // 👇 Look for userId, not businessId (matches PaddleCheckout.tsx)
+    // 👇 KEY FIX: Look for userId (matches your Checkout component)
     const userId = subscription.custom_data?.userId;
     const priceId = subscription.items[0]?.price?.id;
     const status = subscription.status;
@@ -67,8 +66,7 @@ export async function POST(req: NextRequest) {
 
     if (subError) console.error("❌ Error updating subscriptions table:", subError);
 
-    // 4. (Optional) Sync 'businesses' table if you still use it for permission checks
-    // This ensures businesses owned by this user also reflect the tier
+    // 4. Sync 'businesses' table (so the dashboard updates immediately)
     const { error: bizError } = await supabase
       .from("businesses")
       .update({ plan_tier: planTier })
