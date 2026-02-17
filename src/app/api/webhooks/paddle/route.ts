@@ -6,7 +6,7 @@ import { getPlanFromPriceId } from "@/config/plans";
 // 1. Init Supabase Admin (Bypasses RLS)
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! 
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
 export async function POST(req: NextRequest) {
@@ -18,9 +18,17 @@ export async function POST(req: NextRequest) {
   // In production, you should uncomment the SDK verification logic.
   try {
     if (process.env.NEXT_PUBLIC_PADDLE_ENV !== 'sandbox') {
-       // logic placeholder
+      // logic placeholder
     }
   } catch (error) {
+    if (error) {
+      console.error("❌ Error:", error);
+      // Log to DB so you can see it in Supabase Table Editor
+      await supabase.from('system_logs').insert({
+        event: 'paddle_webhook_error',
+        message: JSON.stringify(error)
+      });
+    }
     console.error("Webhook verification failed:", error);
     return NextResponse.json({ error: "Invalid Signature" }, { status: 401 });
   }
@@ -31,12 +39,12 @@ export async function POST(req: NextRequest) {
   console.log("🔔 Webhook received:", eventType);
 
   if (
-    eventType === EventName.SubscriptionCreated || 
+    eventType === EventName.SubscriptionCreated ||
     eventType === EventName.SubscriptionUpdated ||
     eventType === EventName.SubscriptionCanceled
   ) {
     const subscription = eventData.data;
-    
+
     // 👇 KEY FIX: Look for userId (matches your Checkout component)
     const userId = subscription.custom_data?.userId;
     const priceId = subscription.items[0]?.price?.id;
@@ -44,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     if (!userId) {
       console.error("❌ No User ID found in webhook metadata");
-      return NextResponse.json({ ok: true }); 
+      return NextResponse.json({ ok: true });
     }
 
     // Map Price ID to Plan Name
@@ -73,7 +81,7 @@ export async function POST(req: NextRequest) {
       .eq("created_by", userId);
 
     if (bizError) console.error("❌ Error syncing business rows:", bizError);
-    
+
     console.log("✅ Subscription synced successfully.");
   }
 
