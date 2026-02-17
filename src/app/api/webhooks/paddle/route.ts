@@ -3,22 +3,25 @@ import { EventName } from "@paddle/paddle-node-sdk";
 import { createClient } from "@supabase/supabase-js";
 import { getPlanFromPriceId } from "@/config/plans";
 
-// 1. Init Supabase Admin (Bypasses RLS)
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! 
-);
-
 export async function POST(req: NextRequest) {
-  // We use the raw body to parse the event
+  // 1. Initialize Supabase INSIDE the request (Lazy Loading)
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  
+  if (!supabaseUrl || !serviceKey) {
+      console.error("❌ Critical: Missing Supabase Env Vars");
+      return NextResponse.json({ error: "Server Misconfiguration" }, { status: 500 });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey);
+
+  // 2. Parse Body
   const body = await req.text();
 
-  // 2. Signature Verification (Optional for local testing)
-  // We skip complex verification here to prevent linter errors with unused vars.
-  // In production, you should uncomment the SDK verification logic.
+  // 3. Signature Verification (Optional/Placeholder)
   try {
     if (process.env.NEXT_PUBLIC_PADDLE_ENV !== 'sandbox') {
-       // logic placeholder
+       // You can add paddle.webhooks.unmarshal here in production
     }
   } catch (error) {
     console.error("Webhook verification failed:", error);
@@ -37,14 +40,14 @@ export async function POST(req: NextRequest) {
   ) {
     const subscription = eventData.data;
     
-    // 👇 KEY FIX: Look for userId (matches your Checkout component)
+    // 👇 Extract User ID from custom_data
     const userId = subscription.custom_data?.userId;
     const priceId = subscription.items[0]?.price?.id;
     const status = subscription.status;
 
     if (!userId) {
       console.error("❌ No User ID found in webhook metadata");
-      // Log failure to DB so we can see it
+      // Log failure to DB for visibility
       await supabase.from('system_logs').insert({
         event: 'webhook_failed',
         message: 'No User ID in metadata'
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     console.log(`Processing update for User: ${userId} -> Plan: ${planTier}`);
 
-    // 3. Upsert into 'subscriptions' table
+    // 4. Update 'subscriptions' table
     const { error: subError } = await supabase
       .from("subscriptions")
       .upsert({
@@ -84,7 +87,7 @@ export async function POST(req: NextRequest) {
         });
     }
 
-    // 4. Sync 'businesses' table (so the dashboard updates immediately)
+    // 5. Sync 'businesses' table (so the dashboard updates immediately)
     const { error: bizError } = await supabase
       .from("businesses")
       .update({ plan_tier: planTier })
