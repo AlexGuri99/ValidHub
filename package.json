@@ -67,5 +67,9 @@
     "tailwindcss": "^3.4.6",
     "typescript": "^5.5.0",
     "vitest": "^4.0.18"
+  },
+  "overrides": {
+    "snarkjs": "^0.7.0",
+    "circomlibjs": "^0.1.7"
   }
 }
