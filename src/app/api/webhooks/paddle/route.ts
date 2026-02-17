@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     // 1. Check Environment Variables
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const serviceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0";
 
     debugLog.env = {
       hasUrl: !!supabaseUrl,
