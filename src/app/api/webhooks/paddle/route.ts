@@ -3,14 +3,16 @@ import { createClient } from "@supabase/supabase-js";
 import { getPlanFromPriceId } from "@/config/plans";
 
 export async function POST(req: NextRequest) {
-  // 1. Environment Check
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // 1. HARDCODE THE VARIABLES (Bypassing Hostinger Env Issues)
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://vgtvvlogdhbclbtjbiko.supabase.co"; // Your URL
+  
+  // 👇 PASTE YOUR LONG "service_role" KEY INSIDE THESE QUOTES
+  const serviceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0"; 
 
-  if (!supabaseUrl || !serviceKey) {
+  if (!serviceKey || serviceKey === "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0") {
     return NextResponse.json({ 
       status: "Error", 
-      message: "Missing Supabase Env Vars" 
+      message: "You forgot to paste the Service Key in the code!" 
     }, { status: 500 });
   }
 
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
 
   console.log("🔔 Webhook received:", eventType);
 
-  // 3. Logic: Use raw strings to avoid Enum issues
+  // 3. Logic
   if (
     eventType === 'subscription.created' || 
     eventType === 'subscription.updated' ||
@@ -37,10 +39,7 @@ export async function POST(req: NextRequest) {
     const status = subscription.status;
 
     if (!userId) {
-      return NextResponse.json({ 
-        status: "Error", 
-        message: "No User ID in custom_data" 
-      }, { status: 400 });
+      return NextResponse.json({ status: "Error", message: "No User ID in custom_data" }, { status: 400 });
     }
 
     // Plan Mapping
@@ -50,13 +49,6 @@ export async function POST(req: NextRequest) {
         if (plan) planTier = plan.name;
     } catch (e) {
         console.error("Plan Error", e);
-    }
-
-    if (!planTier) {
-        return NextResponse.json({ 
-            status: "Error", 
-            message: `Unknown Price ID: ${priceId}` 
-        }, { status: 400 });
     }
 
     // DB Write
@@ -85,16 +77,11 @@ export async function POST(req: NextRequest) {
       .update({ plan_tier: planTier })
       .eq("created_by", userId);
 
-    // ✅ SUCCESS RESPONSE
     return NextResponse.json({ 
       status: "Success", 
       message: `Updated User ${userId} to ${planTier}` 
     }, { status: 200 });
   }
 
-  // ⚠️ IF WE REACH HERE, THE EVENT WAS IGNORED
-  return NextResponse.json({ 
-    status: "Ignored", 
-    message: `Event type '${eventType}' is not handled` 
-  }, { status: 200 });
+  return NextResponse.json({ ok: true });
 }
