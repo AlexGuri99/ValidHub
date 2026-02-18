@@ -9,13 +9,6 @@ export async function POST(req: NextRequest) {
   // 👇 PASTE YOUR LONG "service_role" KEY INSIDE THESE QUOTES
   const serviceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0"; 
 
-  if (!serviceKey || serviceKey === "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0") {
-    return NextResponse.json({ 
-      status: "Error", 
-      message: "You forgot to paste the Service Key in the code!" 
-    }, { status: 500 });
-  }
-
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false }
   });
