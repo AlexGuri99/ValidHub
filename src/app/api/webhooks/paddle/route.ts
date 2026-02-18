@@ -48,9 +48,8 @@ export async function POST(req: NextRequest) {
         profile_id: userId,
         paddle_subscription_id: subscription.id,
         plan_tier: planTier,
-        status: status, // <--- THIS WAS THE FIX
+        status: status, 
         current_period_end: subscription.current_billing_period?.ends_at,
-        updated_at: new Date().toISOString()
       }, { onConflict: 'profile_id' });
 
     if (subError) {
