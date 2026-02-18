@@ -190,3 +190,47 @@ export async function updateBusinessLogo(businessId: string, formData: FormData)
   revalidatePath('/business');
   return { success: true, logoUrl: publicUrl };
 }
+
+export async function updateReceiptSettings(businessId: string, formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Unauthorized" };
+
+  // 1. Verify Permissions (Owner/Admin)
+  const { data: admin } = await supabase
+    .from('business_admins')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('profile_id', user.id)
+    .single();
+
+  if (!admin) return { error: "Permission denied." };
+
+  // 2. Extract Data
+  const receipt_sender_domain = formData.get("receipt_sender_domain") as string;
+  const dkim_selector = formData.get("dkim_selector") as string;
+  const receipt_identifier_string = formData.get("receipt_identifier_string") as string;
+  const stripe_merchant_id = formData.get("stripe_merchant_id") as string;
+  const paypal_merchant_email = formData.get("paypal_merchant_email") as string;
+
+  // 3. Update Database
+  const { error } = await supabase
+    .from('businesses')
+    .update({
+      receipt_sender_domain: receipt_sender_domain || null,
+      dkim_selector: dkim_selector || null,
+      receipt_identifier_string: receipt_identifier_string || null,
+      stripe_merchant_id: stripe_merchant_id || null,
+      paypal_merchant_email: paypal_merchant_email || null,
+    })
+    .eq('id', businessId);
+
+  if (error) return { error: error.message };
+
+  // Revalidate to ensure the "Write Review" modal gets new settings immediately
+  revalidatePath('/business'); 
+  revalidatePath('/company/[slug]', 'page'); 
+
+  return { success: true };
+}

@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Trash2, Mail, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users } from "lucide-react";
+import { Trash2, Mail, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users, ReceiptText } from "lucide-react";
 import ActionModal, { ActionType } from "../ActionModal";
 import { updateEmail } from "@/app/settings/actions";
 import { transferOwnership, removeTeamMember, deleteBusiness } from "@/app/business/settings/actions";
 import LogoUploader from "./LogoUploader";
+import UpdateReceiptModal from "./UpdateReceiptModal";
 
 interface Props {
     businessId: string;
@@ -41,6 +42,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
     const [actionModalType, setActionModalType] = useState<ActionType>(null);
     const [showTransferModal, setShowTransferModal] = useState(false);
     const [showDeleteBusinessModal, setShowDeleteBusinessModal] = useState(false);
+    const [showReceiptModal, setShowReceiptModal] = useState(false);
 
     // Inputs for Modals
     const [selectedNewOwner, setSelectedNewOwner] = useState("");
@@ -199,6 +201,27 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                         currentLogo={currentLogo}
                         businessName={businessName}
                     />
+                </div>
+            </section>
+
+            {/* 👇 0.5 RECEIPT CONFIGURATION (PLACED HERE) */}
+            <section className="pt-8 border-t border-slate-200">
+                <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <ReceiptText className="w-5 h-5" /> Receipt Configuration
+                </h2>
+                <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-900">Verification Rules</h3>
+                        <p className="text-xs text-slate-500 mt-1 max-w-md">
+                            Update these settings if you change your email provider or payment processor to ensure new customer receipts are verified correctly.
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => setShowReceiptModal(true)}
+                        className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-lg transition-colors shadow-sm text-sm whitespace-nowrap"
+                    >
+                        Update Config
+                    </button>
                 </div>
             </section>
 
@@ -449,6 +472,12 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                     </div>
                 </div>
             )}
+            {/* Receipt Modal */}
+            <UpdateReceiptModal
+                isOpen={showReceiptModal}
+                onClose={() => setShowReceiptModal(false)}
+                businessId={businessId}
+            />
         </div>
     );
 }
