@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { EventName } from "@paddle/paddle-node-sdk";
 import { createClient } from "@supabase/supabase-js";
 import { getPlanFromPriceId } from "@/config/plans";
 
@@ -9,71 +8,58 @@ export async function POST(req: NextRequest) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceKey) {
-    console.error("❌ Critical: Missing Supabase Env Vars");
     return NextResponse.json({ 
       status: "Error", 
-      message: "Missing Supabase Environment Variables" 
+      message: "Missing Supabase Env Vars" 
     }, { status: 500 });
   }
 
-  // 2. Initialize Supabase (Admin Mode - Bypasses RLS if using Service Key)
   const supabase = createClient(supabaseUrl, serviceKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
+    auth: { autoRefreshToken: false, persistSession: false }
   });
 
+  // 2. Parse Body
   const body = await req.text();
   const eventData = JSON.parse(body);
   const eventType = eventData.event_type;
 
   console.log("🔔 Webhook received:", eventType);
 
-  // 3. Handle Subscription Events
+  // 3. Logic: Use raw strings to avoid Enum issues
   if (
-    eventType === EventName.SubscriptionCreated || 
-    eventType === EventName.SubscriptionUpdated ||
-    eventType === EventName.SubscriptionCanceled
+    eventType === 'subscription.created' || 
+    eventType === 'subscription.updated' ||
+    eventType === 'subscription.canceled'
   ) {
     const subscription = eventData.data;
     const userId = subscription.custom_data?.userId;
     const priceId = subscription.items[0]?.price?.id;
     const status = subscription.status;
 
-    // A. Validate User ID
     if (!userId) {
-      console.error("❌ No User ID found in webhook metadata");
       return NextResponse.json({ 
         status: "Error", 
-        message: "No User ID found in metadata (custom_data.userId is missing)" 
+        message: "No User ID in custom_data" 
       }, { status: 400 });
     }
 
-    // B. Validate Plan Mapping
+    // Plan Mapping
     let planTier = "free"; 
     try {
         const plan = getPlanFromPriceId(priceId);
         if (plan) planTier = plan.name;
-    } catch (error) {
-        console.error("❌ Plan Mapping Failed:", error);
-        return NextResponse.json({ 
-            status: "Error", 
-            message: `Plan Mapping Failed for Price ID: ${priceId}`,
-            error: String(error)
-        }, { status: 400 });
+    } catch (e) {
+        console.error("Plan Error", e);
     }
 
     if (!planTier) {
-         return NextResponse.json({ 
+        return NextResponse.json({ 
             status: "Error", 
-            message: `Unknown Price ID: ${priceId}. Please update src/config/plans.ts` 
+            message: `Unknown Price ID: ${priceId}` 
         }, { status: 400 });
     }
 
-    console.log(`Processing update for User: ${userId} -> Plan: ${planTier}`);
-
-    // C. Perform DB Write (Return error to Paddle if this fails!)
+    // DB Write
     const { error: subError } = await supabase
       .from("subscriptions")
       .upsert({
@@ -86,31 +72,29 @@ export async function POST(req: NextRequest) {
       }, { onConflict: 'profile_id' });
 
     if (subError) {
-      console.error("❌ DB Write Failed:", subError);
       return NextResponse.json({ 
         status: "DB Error", 
-        message: "Failed to upsert subscription", 
-        details: subError.message 
+        message: subError.message,
+        details: subError
       }, { status: 500 });
     }
 
-    // D. Update Business Table (Secondary)
-    const { error: bizError } = await supabase
+    // Business Table Sync
+    await supabase
       .from("businesses")
       .update({ plan_tier: planTier })
       .eq("created_by", userId);
 
-    if (bizError) {
-        console.warn("⚠️ Business Table Update Failed (Non-critical):", bizError);
-    }
-
-    // Success!
+    // ✅ SUCCESS RESPONSE
     return NextResponse.json({ 
       status: "Success", 
       message: `Updated User ${userId} to ${planTier}` 
     }, { status: 200 });
   }
 
-  // Return OK for ignored events (like payout.created)
-  return NextResponse.json({ ok: true });
+  // ⚠️ IF WE REACH HERE, THE EVENT WAS IGNORED
+  return NextResponse.json({ 
+    status: "Ignored", 
+    message: `Event type '${eventType}' is not handled` 
+  }, { status: 200 });
 }
