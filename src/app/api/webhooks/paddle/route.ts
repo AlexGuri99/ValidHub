@@ -68,7 +68,10 @@ export async function POST(req: NextRequest) {
     // Sync Business Table
     await supabase
       .from("businesses")
-      .update({ plan_tier: planTier })
+      .update({ 
+        plan_tier: planTier,
+        paddle_subscription_id: subscription.id,
+        plan_status: status })
       .eq("created_by", userId);
 
     return NextResponse.json({ 
