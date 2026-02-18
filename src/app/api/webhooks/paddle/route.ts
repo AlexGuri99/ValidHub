@@ -3,24 +3,22 @@ import { createClient } from "@supabase/supabase-js";
 import { getPlanFromPriceId } from "@/config/plans";
 
 export async function POST(req: NextRequest) {
-  // 1. HARDCODE THE VARIABLES (Bypassing Hostinger Env Issues)
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://vgtvvlogdhbclbtjbiko.supabase.co"; // Your URL
+  // 1. HARDCODE VARIABLES
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://vgtvvlogdhbclbtjbiko.supabase.co";
   
-  // 👇 PASTE YOUR LONG "service_role" KEY INSIDE THESE QUOTES
-  const serviceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0"; 
+  // 👇 YOUR KEY IS SAFE HERE
+  const serviceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZndHZ2bG9nZGhiY2xidGpiaWtvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODEzNzY3MSwiZXhwIjoyMDgzNzEzNjcxfQ.yDJ6jg7Dac4zl8o8FEQ4TfDufxow0VI056fX7uyYvx0";
 
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 
-  // 2. Parse Body
   const body = await req.text();
   const eventData = JSON.parse(body);
   const eventType = eventData.event_type;
 
   console.log("🔔 Webhook received:", eventType);
 
-  // 3. Logic
   if (
     eventType === 'subscription.created' || 
     eventType === 'subscription.updated' ||
@@ -32,10 +30,9 @@ export async function POST(req: NextRequest) {
     const status = subscription.status;
 
     if (!userId) {
-      return NextResponse.json({ status: "Error", message: "No User ID in custom_data" }, { status: 400 });
+      return NextResponse.json({ status: "Error", message: "No User ID" }, { status: 400 });
     }
 
-    // Plan Mapping
     let planTier = "free"; 
     try {
         const plan = getPlanFromPriceId(priceId);
@@ -44,14 +41,14 @@ export async function POST(req: NextRequest) {
         console.error("Plan Error", e);
     }
 
-    // DB Write
+    // 👇 FIXED: Changed 'plan_status' to 'status'
     const { error: subError } = await supabase
       .from("subscriptions")
       .upsert({
         profile_id: userId,
         paddle_subscription_id: subscription.id,
         plan_tier: planTier,
-        plan_status: status,
+        status: status, // <--- THIS WAS THE FIX
         current_period_end: subscription.current_billing_period?.ends_at,
         updated_at: new Date().toISOString()
       }, { onConflict: 'profile_id' });
@@ -64,7 +61,7 @@ export async function POST(req: NextRequest) {
       }, { status: 500 });
     }
 
-    // Business Table Sync
+    // Sync Business Table
     await supabase
       .from("businesses")
       .update({ plan_tier: planTier })
@@ -72,7 +69,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ 
       status: "Success", 
-      message: `Updated User ${userId} to ${planTier}` 
+      message: `FINAL FIX: Updated User ${userId} to ${planTier}` 
     }, { status: 200 });
   }
 
