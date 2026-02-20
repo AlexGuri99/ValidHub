@@ -3,38 +3,39 @@
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 
+// --- NEW HELPER: Cleans any input into a raw domain (e.g., "validhub.net") ---
+function getCleanDomain(input: string): string {
+  try {
+    let urlString = input.trim().toLowerCase();
+    // Add protocol if missing so URL parser works
+    if (!/^https?:\/\//i.test(urlString)) {
+        urlString = `https://${urlString}`;
+    }
+    const url = new URL(urlString);
+    // Return hostname without 'www.'
+    return url.hostname.replace(/^www\./, '');
+  } catch {
+    return input.trim().toLowerCase(); // Fallback if parsing fails
+  }
+}
+
 // 1. Check Domain Status
 export async function checkDomainStatus(domainInput: string) {
   const supabase = await createClient();
 
-  let rootDomain: string;
+  // 👇 Clean the search input
+  const cleanDomain = getCleanDomain(domainInput);
 
-  try {
-    let urlString = domainInput.trim();
-    if (!/^https?:\/\//i.test(urlString)) {
-        urlString = `https://${urlString}`;
-    }
-
-    const url = new URL(urlString);
-    const hostname = url.hostname.toLowerCase();
-    const domainRegex = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
-    
-    if (!domainRegex.test(hostname)) {
-         return { error: "Please enter a valid domain (e.g., business.com)" };
-    }
-
-    rootDomain = hostname.replace(/^www\./, '');
-
-  } catch (e) {
-    return { error: "Invalid URL format." };
+  const domainRegex = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+  if (!domainRegex.test(cleanDomain)) {
+       return { error: "Please enter a valid domain (e.g., business.com)" };
   }
 
-  const dbFormattedDomain = `https://${rootDomain}/`;
-
+  // 👇 Search the DB using the clean domain
   const { data, error } = await supabase
     .from("businesses")
     .select("name")
-    .eq("domain", dbFormattedDomain)
+    .eq("domain", cleanDomain)
     .maybeSingle();
 
   if (error) {
@@ -53,45 +54,38 @@ export async function checkDomainStatus(domainInput: string) {
 export async function createBusiness(formData: FormData) {
   const supabase = await createClient();
 
-  // Get Current User
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
-  // Extract Data
-  const domainInput = formData.get("domain") as string;
+  const rawDomainInput = formData.get("domain") as string;
+  // 👇 Clean the input before saving it
+  const cleanDomain = getCleanDomain(rawDomainInput);
+
   const name = formData.get("name") as string;
   const description = formData.get("description") as string;
-  let logo = formData.get("logo") as string; // We might modify this
+  let logo = formData.get("logo") as string; 
   const stripeId = formData.get("stripe_merchant_id") as string;
   const paypalEmail = formData.get("paypal_merchant_email") as string;
   const dkimSelector = formData.get("dkim_selector") as string;
 
-  // --- NEW: Auto-Fetch Favicon Logic ---
+  // Auto-Fetch Favicon Logic
   if (!logo || logo.trim() === "") {
     try {
-      // 1. Extract hostname (e.g. https://google.com/foo -> google.com)
-      // Ensure protocol exists for URL constructor
-      const urlStr = domainInput.startsWith('http') ? domainInput : `https://${domainInput}`;
-      const hostname = new URL(urlStr).hostname;
-
-      // 2. Use Google's S2 service (sz=128 gives a 128x128 image)
-      logo = `https://www.google.com/s2/favicons?domain=${hostname}&sz=128`;
+      logo = `https://www.google.com/s2/favicons?domain=${cleanDomain}&sz=128`;
     } catch (e) {
       console.warn("Could not generate favicon URL:", e);
-      // Fallback: Leave as null, UI will show the first letter
       logo = ""; 
     }
   }
-  // -------------------------------------
 
   // Insert Business
   const { data: business, error: businessError } = await supabase
     .from("businesses")
     .insert({
-      domain: domainInput,
+      domain: cleanDomain, // 👇 Save the clean domain to the DB
       name,
       description,
-      logo: logo || null, // Save the generated URL
+      logo: logo || null,
       stripe_merchant_id: stripeId || null,
       paypal_merchant_email: paypalEmail || null,
       dkim_selector: dkimSelector || null,
