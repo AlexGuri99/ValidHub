@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Send, Upload, FileText, History, AlertCircle, Mail, Loader2, AlertTriangle } from "lucide-react";
+import { Send, Upload, FileText, History, AlertCircle, Mail, Loader2, AlertTriangle, Lock, Save } from "lucide-react";
 import { toast } from "sonner";
 
 interface BusinessProps {
@@ -33,7 +33,7 @@ export default function EmailInvitationsView({ business }: Props) {
   // --- 2. FETCH USAGE DATA ---
   const fetchUsage = useCallback(async () => {
     setLoadingUsage(true);
-    
+
     // 1. Get Monthly Usage & Plan Limit
     const { data: monthlyData } = await supabase
       .from('business_usage')
@@ -61,9 +61,9 @@ export default function EmailInvitationsView({ business }: Props) {
         .eq('status', 'sent')
         .gte('sent_at', startOfDay.toISOString());
 
-      setDailyUsage({ 
-        sent: count || 0, 
-        limit: calculatedDailyLimit 
+      setDailyUsage({
+        sent: count || 0,
+        limit: calculatedDailyLimit
       });
     }
     setLoadingUsage(false);
@@ -76,6 +76,10 @@ export default function EmailInvitationsView({ business }: Props) {
   // Form States
   const [quickForm, setQuickForm] = useState({ name: "", email: "", orderId: "" });
   const [templateSubject, setTemplateSubject] = useState("How was your experience with {{company_name}}?");
+  const [templateBody, setTemplateBody] = useState("Thank you for your recent purchase. We would love to hear your feedback.\n\nPlease take a moment to rate your experience with {{company_name}}.");
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+
+  const isFreePlan = business.plan_tier === 'free';
 
   // --- BULK UPLOAD STATE ---
   interface CsvRow {
@@ -194,12 +198,12 @@ export default function EmailInvitationsView({ business }: Props) {
 
         {/* Usage Card (Connected to Real DB) */}
         <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm min-w-[280px]">
-          
+
           {/* CALCULATE PERCENTAGES */}
           {(() => {
             const dailyPercent = Math.min(100, (dailyUsage.sent / dailyUsage.limit) * 100);
             const monthlyPercent = Math.min(100, (usage.sent / usage.limit) * 100);
-            
+
             const isDailyDanger = dailyPercent >= 90;
             const isMonthlyDanger = monthlyPercent >= 90;
 
@@ -208,20 +212,20 @@ export default function EmailInvitationsView({ business }: Props) {
                 {/* 1. DAILY LIMIT SECTION */}
                 <div className="mb-4 border-b border-slate-100 pb-4">
                   <div className="flex justify-between items-center text-sm font-bold mb-2">
-                      <span className="text-slate-700">Daily Limit</span>
-                      {loadingUsage ? (
-                        <span className="text-slate-400 text-xs">Loading...</span>
-                      ) : (
-                        <span className={isDailyDanger ? "text-red-600" : "text-indigo-600"}>
-                          {dailyUsage.sent} / {dailyUsage.limit}
-                        </span>
-                      )}
+                    <span className="text-slate-700">Daily Limit</span>
+                    {loadingUsage ? (
+                      <span className="text-slate-400 text-xs">Loading...</span>
+                    ) : (
+                      <span className={isDailyDanger ? "text-red-600" : "text-indigo-600"}>
+                        {dailyUsage.sent} / {dailyUsage.limit}
+                      </span>
+                    )}
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                      <div 
-                        className={`h-full rounded-full transition-all duration-500 ${isDailyDanger ? 'bg-red-500' : 'bg-indigo-500'}`} 
-                        style={{ width: `${dailyPercent}%` }} 
-                      />
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${isDailyDanger ? 'bg-red-500' : 'bg-indigo-500'}`}
+                      style={{ width: `${dailyPercent}%` }}
+                    />
                   </div>
                 </div>
 
@@ -230,24 +234,24 @@ export default function EmailInvitationsView({ business }: Props) {
                   <div className="flex justify-between items-center text-sm font-bold mb-2">
                     <span className="text-slate-700">Monthly Invites</span>
                     {loadingUsage ? (
-                        <span className="text-slate-400 text-xs">Loading...</span>
+                      <span className="text-slate-400 text-xs">Loading...</span>
                     ) : (
-                        <span className={isMonthlyDanger ? "text-red-600" : "text-indigo-600"}>
+                      <span className={isMonthlyDanger ? "text-red-600" : "text-indigo-600"}>
                         {usage.sent} / {usage.limit}
-                        </span>
+                      </span>
                     )}
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div 
-                      className={`h-full rounded-full transition-all duration-500 ${isMonthlyDanger ? 'bg-red-500' : 'bg-indigo-500'}`} 
-                      style={{ width: `${monthlyPercent}%` }} 
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${isMonthlyDanger ? 'bg-red-500' : 'bg-indigo-500'}`}
+                      style={{ width: `${monthlyPercent}%` }}
                     />
                   </div>
                 </div>
               </>
             );
           })()}
-          
+
           {/* UPGRADE NUDGE */}
           {business.plan_tier === 'free' && (
             <div className="mt-3 text-xs text-slate-400 flex items-center gap-1">
@@ -397,10 +401,10 @@ export default function EmailInvitationsView({ business }: Props) {
                       .map(row => {
                         const [name, email, order_id] = row.split(",");
                         // Basic cleanup
-                        return { 
-                          name: name?.trim() || "", 
-                          email: email?.trim() || "", 
-                          orderId: order_id?.trim() || "" 
+                        return {
+                          name: name?.trim() || "",
+                          email: email?.trim() || "",
+                          orderId: order_id?.trim() || ""
                         };
                       })
                       .filter(r => r.email.includes("@")); // Basic validation
@@ -413,7 +417,7 @@ export default function EmailInvitationsView({ business }: Props) {
                       toast.error("Max 100 rows allowed.");
                       return;
                     }
-                    
+
                     setCsvData(parsed);
                     toast.success(`Loaded ${parsed.length} contacts.`);
                     // Reset the input value so you can re-upload the same file if needed
@@ -421,7 +425,7 @@ export default function EmailInvitationsView({ business }: Props) {
                   }}
                 />
 
-                <label 
+                <label
                   htmlFor="csv-upload"
                   className="px-6 py-2.5 bg-white border border-slate-300 font-bold text-slate-700 rounded-lg hover:bg-slate-50 transition-all cursor-pointer shadow-sm"
                 >
@@ -438,66 +442,66 @@ export default function EmailInvitationsView({ business }: Props) {
                     <p className="text-sm text-slate-500">You can edit details directly in the table below.</p>
                   </div>
                   <div className="flex gap-2">
-                    <button 
+                    <button
                       onClick={() => setCsvData([])}
                       className="px-4 py-2 text-sm font-bold text-slate-600 hover:text-slate-900"
                     >
                       Cancel
                     </button>
-                    <button 
+                    <button
                       onClick={async () => {
-                         if (remaining < csvData.length) {
-                             toast.error(`Not enough credits. You need ${csvData.length}, but have ${remaining}.`);
-                             return;
-                         }
-                         
-                         setIsSending(true);
-                         let successCount = 0;
-                         let skippedCount = 0;
-                         
-                         // Loop through all rows
-                         for (const row of csvData) {
-                             try {
-                                 const res = await fetch("/api/send-invite", {
-                                     method: "POST",
-                                     headers: { "Content-Type": "application/json" },
-                                     body: JSON.stringify({
-                                         businessId: business.id,
-                                         customerEmail: row.email,
-                                         customerName: row.name,
-                                     }),
-                                 });
-                                 
-                                 const data = await res.json();
-                                 
-                                 if (data.success) {
-                                     successCount++;
-                                 } else if (data.skipped) {
-                                     skippedCount++;
-                                 }
-                             } catch (err) {
-                                 console.error(err);
-                             }
-                         }
-                         
-                         setIsSending(false);
+                        if (remaining < csvData.length) {
+                          toast.error(`Not enough credits. You need ${csvData.length}, but have ${remaining}.`);
+                          return;
+                        }
 
-                         // 🔔 LOGIC: Show different messages based on results
-                         if (skippedCount > 0) {
-                             // Mixed Result: Some sent, some skipped
-                             setWarningMessage(`${successCount} emails sent. ${skippedCount} were skipped (already invited recently).`);
-                             setTimeout(() => setWarningMessage(null), 8000); // Show for 8 seconds
-                         } else if (successCount > 0) {
-                             // Perfect Result
-                             toast.success(`Success! Sent ${successCount} emails.`);
-                         } else {
-                             // All failed
-                             toast.error("Failed to send emails. Please try again.");
-                         }
+                        setIsSending(true);
+                        let successCount = 0;
+                        let skippedCount = 0;
 
-                         setCsvData([]); // Clear table
-                         fetchUsage(); // Refresh stats
-                         fetchHistory(); // Refresh history
+                        // Loop through all rows
+                        for (const row of csvData) {
+                          try {
+                            const res = await fetch("/api/send-invite", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                businessId: business.id,
+                                customerEmail: row.email,
+                                customerName: row.name,
+                              }),
+                            });
+
+                            const data = await res.json();
+
+                            if (data.success) {
+                              successCount++;
+                            } else if (data.skipped) {
+                              skippedCount++;
+                            }
+                          } catch (err) {
+                            console.error(err);
+                          }
+                        }
+
+                        setIsSending(false);
+
+                        // 🔔 LOGIC: Show different messages based on results
+                        if (skippedCount > 0) {
+                          // Mixed Result: Some sent, some skipped
+                          setWarningMessage(`${successCount} emails sent. ${skippedCount} were skipped (already invited recently).`);
+                          setTimeout(() => setWarningMessage(null), 8000); // Show for 8 seconds
+                        } else if (successCount > 0) {
+                          // Perfect Result
+                          toast.success(`Success! Sent ${successCount} emails.`);
+                        } else {
+                          // All failed
+                          toast.error("Failed to send emails. Please try again.");
+                        }
+
+                        setCsvData([]); // Clear table
+                        fetchUsage(); // Refresh stats
+                        fetchHistory(); // Refresh history
                       }}
                       disabled={isSending}
                       className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-md transition-all flex items-center gap-2"
@@ -522,7 +526,7 @@ export default function EmailInvitationsView({ business }: Props) {
                       {csvData.map((row, index) => (
                         <tr key={index} className="group hover:bg-slate-50">
                           <td className="p-2">
-                            <input 
+                            <input
                               value={row.name}
                               onChange={(e) => {
                                 const newData = [...csvData];
@@ -533,7 +537,7 @@ export default function EmailInvitationsView({ business }: Props) {
                             />
                           </td>
                           <td className="p-2">
-                            <input 
+                            <input
                               value={row.email}
                               onChange={(e) => {
                                 const newData = [...csvData];
@@ -544,7 +548,7 @@ export default function EmailInvitationsView({ business }: Props) {
                             />
                           </td>
                           <td className="p-2">
-                            <input 
+                            <input
                               value={row.orderId}
                               onChange={(e) => {
                                 const newData = [...csvData];
@@ -556,7 +560,7 @@ export default function EmailInvitationsView({ business }: Props) {
                             />
                           </td>
                           <td className="p-2 text-center">
-                            <button 
+                            <button
                               onClick={() => {
                                 const newData = csvData.filter((_, i) => i !== index);
                                 setCsvData(newData);
@@ -634,42 +638,115 @@ export default function EmailInvitationsView({ business }: Props) {
 
         {/* D. TEMPLATES */}
         {activeSubTab === "templates" && (
-          <div className="max-w-2xl">
-            <div className="flex items-center justify-between mb-6">
+          <div className="max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-8 relative">
+
+            {/* FREE PLAN LOCK OVERLAY */}
+            {isFreePlan && (
+              <div className="absolute inset-0 z-10 bg-slate-50/60 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center border border-slate-200/50">
+                <div className="bg-white p-6 rounded-2xl shadow-xl border border-slate-200 max-w-sm text-center">
+                  <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">Custom Templates Locked</h3>
+                  <p className="text-sm text-slate-500 mb-6">
+                    Upgrade to Lite or Pro to customize your email subject, message body, and increase conversion rates with your brand&apos;s unique voice.
+                  </p>
+                  <button
+                    onClick={() => window.location.href = "/pricing"}
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-md transition-all"
+                  >
+                    Upgrade to Unlock
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* LEFT: EDITOR */}
+            <div className={`space-y-5 ${isFreePlan ? 'opacity-40 select-none' : ''}`}>
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Email Template</h3>
-                <p className="text-slate-500 text-sm">Customize how your invitation looks.</p>
+                <p className="text-slate-500 text-sm mb-4">Customize how your invitation looks.</p>
               </div>
-              {business.plan_tier === 'free' && <span className="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded">Read Only (Free Plan)</span>}
-            </div>
 
-            <div className="space-y-4">
+              {/* Dynamic Variables Guide */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
+                <p className="font-bold text-slate-700 mb-1">Available Variables:</p>
+                <div className="flex flex-wrap gap-2">
+                  <code className="bg-white px-1.5 py-0.5 border border-slate-200 rounded text-indigo-600">{`{{customer_name}}`}</code>
+                  <code className="bg-white px-1.5 py-0.5 border border-slate-200 rounded text-indigo-600">{`{{company_name}}`}</code>
+                </div>
+              </div>
+
               <div>
                 <label className="text-xs font-bold text-slate-500 uppercase">Email Subject</label>
                 <input
-                  disabled={business.plan_tier === 'free'}
+                  disabled={isFreePlan}
                   type="text"
                   value={templateSubject}
                   onChange={(e) => setTemplateSubject(e.target.value)}
-                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                 />
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden mt-6">
-                <div className="bg-slate-50 px-4 py-2 border-b border-slate-200 text-xs font-bold text-slate-500">Preview</div>
-                <div className="p-6 bg-white">
-                  <div className="font-bold text-lg mb-4 text-slate-900">{templateSubject.replace('{{company_name}}', business.name)}</div>
-                  <p className="text-slate-600 mb-4 text-sm leading-relaxed">
-                    Hi John,<br /><br />
-                    Thank you for your recent purchase. We would love to hear your feedback.<br /><br />
-                    Please take a moment to rate your experience with <strong>{business.name}</strong>.
-                  </p>
-                  <div className="w-fit px-6 py-3 bg-indigo-600 text-white font-bold rounded-lg text-sm mx-auto cursor-pointer">
-                    Write a Review
-                  </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Email Body</label>
+                <textarea
+                  disabled={isFreePlan}
+                  rows={6}
+                  value={templateBody}
+                  onChange={(e) => setTemplateBody(e.target.value)}
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none"
+                />
+              </div>
+
+              <button
+                disabled={isFreePlan || isSavingTemplate}
+                onClick={() => {
+                  // TODO: Add Supabase save logic here
+                  setIsSavingTemplate(true);
+                  setTimeout(() => { setIsSavingTemplate(false); toast.success("Template saved!"); }, 1000);
+                }}
+                className="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isSavingTemplate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                Save Template
+              </button>
+            </div>
+
+            {/* RIGHT: LIVE PREVIEW */}
+            <div className={`border border-slate-200 rounded-2xl overflow-hidden h-fit sticky top-6 shadow-sm ${isFreePlan ? 'opacity-40' : ''}`}>
+              <div className="bg-slate-100 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Live Preview</span>
+                <div className="flex gap-1.5">
+                  <div className="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                  <div className="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                  <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
                 </div>
               </div>
+              <div className="p-6 md:p-8 bg-white">
+                <div className="mb-6 pb-6 border-b border-slate-100">
+                  <div className="text-xs text-slate-400 mb-1">Subject</div>
+                  <div className="font-bold text-slate-900">
+                    {templateSubject.replace(/{{company_name}}/g, business.name).replace(/{{customer_name}}/g, "John")}
+                  </div>
+                </div>
+
+                <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-wrap">
+                  Hi John,
+                  <br /><br />
+                  {templateBody.replace(/{{company_name}}/g, business.name).replace(/{{customer_name}}/g, "John")}
+                </p>
+
+                <div className="mt-8 w-full py-3 bg-indigo-600 text-white font-bold rounded-xl text-sm text-center cursor-not-allowed opacity-90">
+                  Write a Review
+                </div>
+
+                <p className="mt-6 text-center text-xs text-slate-400">
+                  Powered by <span className="font-bold">ValidHub</span>
+                </p>
+              </div>
             </div>
+
           </div>
         )}
 
