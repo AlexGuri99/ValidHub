@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import {
-  CreditCard, Calendar, CalendarClock, RefreshCw,
-  Download, ChevronRight, Layers, Clock, Loader2,
+  CreditCard, Calendar, CalendarClock,
+  Download, ChevronRight, Layers, Loader2,
   AlertTriangle, X, Mail
 } from "lucide-react";
 import { BusinessData } from "../../BusinessDashboard";
@@ -40,7 +40,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
     const res = await cancelSubscription(business.paddle_subscription_id);
 
     if (res.success) {
-      window.location.reload(); 
+      window.location.reload();
     } else {
       alert("Failed to update subscription.");
       setLoadingAction(null);
@@ -63,10 +63,10 @@ export default function BillingView({ business }: { business: BusinessData }) {
         setTransactions(historyData);
 
         if (detailsData) {
-            if (detailsData.interval) setPlanInterval(detailsData.interval);
-            if (detailsData.nextPaymentDate) setRenewalDate(detailsData.nextPaymentDate);
-            if (detailsData.startDate) setSubStartDate(detailsData.startDate);
-            if (detailsData.paymentInfo) setPaymentMethod(detailsData.paymentInfo);
+          if (detailsData.interval) setPlanInterval(detailsData.interval);
+          if (detailsData.nextPaymentDate) setRenewalDate(detailsData.nextPaymentDate);
+          if (detailsData.startDate) setSubStartDate(detailsData.startDate);
+          if (detailsData.paymentInfo) setPaymentMethod(detailsData.paymentInfo);
         }
 
         // 3. Set Interval (THIS WAS MISSING IN YOUR CODE) 👇
@@ -96,25 +96,6 @@ export default function BillingView({ business }: { business: BusinessData }) {
     }
   };
 
-  // --- 2. HANDLE CANCEL / RESUME ---
-  const handleToggleRenewal = async () => {
-    if (!business.paddle_subscription_id) return;
-
-    // Note: To support "Resume", you'd need a separate action. 
-    // For now, let's assume this button cancels.
-    if (!confirm("Are you sure? Your subscription will end after the current period.")) return;
-
-    setLoadingAction("cancel");
-    const res = await cancelSubscription(business.paddle_subscription_id);
-
-    if (res.success) {
-      window.location.reload(); // Refresh to see new status
-    } else {
-      alert("Failed to update subscription.");
-      setLoadingAction(null);
-    }
-  };
-
   const handleDownloadInvoice = async (transactionId: string) => {
     setDownloadingPdf(transactionId);
     const { url } = await getInvoicePdf(transactionId);
@@ -128,9 +109,6 @@ export default function BillingView({ business }: { business: BusinessData }) {
 
   // Logic to determine status color
   const isPro = business.plan_tier !== 'free';
-  const statusColor = business.plan_status === 'active' ? 'bg-green-100 text-green-700'
-    : business.plan_status === 'past_due' ? 'bg-red-100 text-red-700'
-      : 'bg-slate-100 text-slate-600';
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
@@ -139,26 +117,26 @@ export default function BillingView({ business }: { business: BusinessData }) {
       {showCancelModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-            
+
             {/* Header */}
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <h3 className="font-bold text-slate-800">Cancel Subscription</h3>
-              <button 
-                onClick={() => setShowCancelModal(false)} 
+              <button
+                onClick={() => setShowCancelModal(false)}
                 className="text-slate-400 hover:text-slate-600 transition-colors p-1 hover:bg-slate-100 rounded-full"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             {/* Body */}
             <div className="p-6 space-y-4">
               <p className="text-normal text-slate-600">
-                We're sorry to see you go. How would you like to proceed?
+                We&apos;re sorry to see you go. How would you like to proceed?
               </p>
 
               {/* OPTION 1: Standard Cancel (End of Term) */}
-              <button 
+              <button
                 onClick={handleStandardCancel}
                 disabled={loadingAction === 'cancel'}
                 className="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all group relative overflow-hidden"
@@ -168,43 +146,43 @@ export default function BillingView({ business }: { business: BusinessData }) {
                     1. Cancel Renewal (Recommended)
                   </div>
                   <div className="text-sm text-slate-500 leading-relaxed">
-                    Keep your Pro features until <span className="font-bold">{renewalDate ? formatDate(renewalDate) : "the term ends"}</span>. 
-                    You won't be charged again.
+                    Keep your Pro features until <span className="font-bold">{renewalDate ? formatDate(renewalDate) : "the term ends"}</span>.
+                    You won&apos;t be charged again.
                   </div>
                 </div>
                 {loadingAction === 'cancel' && (
-                   <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-20">
-                      <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
-                   </div>
+                  <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-20">
+                    <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                  </div>
                 )}
               </button>
 
               {/* OPTION 2: Refund Request (Email) */}
-              <a 
+              <a
                 href={`mailto:contact@validhub.net?subject=Cancellation Request & Refund (SubID: ${business.paddle_subscription_id})&body=Hello, I would like to cancel my subscription immediately and request a 50% refund for the remaining term.`}
                 onClick={() => setShowCancelModal(false)}
                 className="block w-full text-left p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all group"
               >
                 <div className="flex items-start gap-3">
-                   <div className="mt-0.5 p-1.5 bg-indigo-100 text-indigo-600 rounded-md">
-                      <Mail className="w-4 h-4" />
-                   </div>
-                   <div>
-                      <div className="font-bold text-slate-800 text-normal mb-1 group-hover:text-indigo-700 transition-colors">
-                        2. Request Partial Refund
-                      </div>
-                      <div className="text-sm text-slate-500 leading-relaxed">
-                        End access immediately and request a 50% refund for unused time. (Requires support approval).
-                      </div>
-                   </div>
+                  <div className="mt-0.5 p-1.5 bg-indigo-100 text-indigo-600 rounded-md">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-800 text-normal mb-1 group-hover:text-indigo-700 transition-colors">
+                      2. Request Partial Refund
+                    </div>
+                    <div className="text-sm text-slate-500 leading-relaxed">
+                      End access immediately and request a 50% refund for unused time. (Requires support approval).
+                    </div>
+                  </div>
                 </div>
               </a>
             </div>
-            
+
             {/* Footer */}
             <div className="p-4 bg-black-50 border-t border-black-100 text-center">
-              <button 
-                onClick={() => setShowCancelModal(false)} 
+              <button
+                onClick={() => setShowCancelModal(false)}
                 className="text-normal font-bold text-black-500 hover:text-black-800 transition-colors"
               >
                 Keep Subscription and stay with us!
@@ -226,14 +204,14 @@ export default function BillingView({ business }: { business: BusinessData }) {
           </div>
 
           <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-12">
-            
+
             {/* LEFT COLUMN: Plan Tier */}
             <div>
               <div className="flex items-center gap-3">
                 {(() => {
                   const tier = business.plan_tier.toLowerCase();
                   let colorClass = "bg-slate-100 text-slate-600";
-                  
+
                   if (tier === 'lite') {
                     colorClass = "bg-emerald-50 text-emerald-700";
                   } else if (tier === 'pro') {
@@ -241,7 +219,7 @@ export default function BillingView({ business }: { business: BusinessData }) {
                   } else if (tier === 'advanced') {
                     colorClass = "bg-yellow-50 text-yellow-700";
                   }
-                  
+
                   return (
                     <div className={`p-2 rounded-lg ${colorClass}`}>
                       <Layers className="w-8 h-8" />
@@ -266,56 +244,56 @@ export default function BillingView({ business }: { business: BusinessData }) {
 
             {/* RIGHT COLUMN: Dates + Payment Method (Stacked) */}
             <div className="space-y-6">
-                
-                {/* 1. Term Dates */}
-                <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Term Dates</label>
-                  <div className="space-y-1">
+
+              {/* 1. Term Dates */}
+              <div>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Term Dates</label>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500 flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Started:</span>
+                    <span className="font-medium text-slate-900">{formatDate(subStartDate || business.created_at)}</span>
+                  </div>
+                  {isPro && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-500 flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Started:</span>
-                      <span className="font-medium text-slate-900">{formatDate(subStartDate || business.created_at)}</span>
+                      <span className="text-slate-500 flex items-center gap-2"><CalendarClock className="w-3.5 h-3.5" /> Renews:</span>
+                      <span className="font-medium text-slate-900">
+                        {renewalDate ? formatDate(renewalDate) : "Auto-renews"}
+                      </span>
                     </div>
-                    {isPro && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-500 flex items-center gap-2"><CalendarClock className="w-3.5 h-3.5" /> Renews:</span>
-                        <span className="font-medium text-slate-900">
-                          {renewalDate ? formatDate(renewalDate) : "Auto-renews"}
-                        </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Payment Method (Now stacked directly under dates) */}
+              {isPro && (
+                <div>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">Payment Method</label>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-14 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-center text-slate-500 shadow-sm relative overflow-hidden bg-white">
+                      {paymentMethod?.brand?.toLowerCase() === 'visa' ? (
+                        <span className="font-black italic text-blue-800 text-[16px] tracking-tighter">VISA</span>
+                      ) : paymentMethod?.brand?.toLowerCase() === 'mastercard' ? (
+                        <div className="flex -space-x-1.5">
+                          <div className="w-4 h-4 rounded-full bg-red-500/80"></div>
+                          <div className="w-4 h-4 rounded-full bg-yellow-500/80"></div></div>
+                      ) : paymentMethod?.brand?.toLowerCase() === 'amex' ? (
+                        <span className="font-bold text-blue-500 text-[16px] uppercase">AMEX</span>
+                      ) : (
+                        <CreditCard className="w-5 h-5 text-slate-400" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="font-medium text-slate-900 text-sm capitalize flex items-center gap-2">
+                        {paymentMethod?.brand || "Card"}
+                        {paymentMethod?.last4 && (
+                          <span className="text-slate-500">•••• {paymentMethod.last4}</span>
+                        )}
                       </div>
-                    )}
+                      <div className="text-xs text-slate-500">Default payment method</div>
+                    </div>
                   </div>
                 </div>
-
-                {/* 2. Payment Method (Now stacked directly under dates) */}
-                {isPro && (
-                  <div>
-                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">Payment Method</label>
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-14 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-center text-slate-500 shadow-sm relative overflow-hidden bg-white">
-                         {paymentMethod?.brand?.toLowerCase() === 'visa' ? (
-                            <span className="font-black italic text-blue-800 text-[16px] tracking-tighter">VISA</span>
-                         ) : paymentMethod?.brand?.toLowerCase() === 'mastercard' ? (
-                            <div className="flex -space-x-1.5">
-                            <div className="w-4 h-4 rounded-full bg-red-500/80"></div>
-                            <div className="w-4 h-4 rounded-full bg-yellow-500/80"></div></div>
-                         ) : paymentMethod?.brand?.toLowerCase() === 'amex' ? (
-                            <span className="font-bold text-blue-500 text-[16px] uppercase">AMEX</span>
-                         ) : (
-                            <CreditCard className="w-5 h-5 text-slate-400" />
-                         )}
-                      </div>
-                      <div>
-                        <div className="font-medium text-slate-900 text-sm capitalize flex items-center gap-2">
-                            {paymentMethod?.brand || "Card"} 
-                            {paymentMethod?.last4 && (
-                                <span className="text-slate-500">•••• {paymentMethod.last4}</span>
-                            )}
-                        </div>
-                        <div className="text-xs text-slate-500">Default payment method</div>
-                      </div>
-                    </div>
-                  </div>
-                )}
+              )}
             </div>
 
           </div>

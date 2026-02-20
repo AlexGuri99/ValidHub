@@ -13,22 +13,11 @@ export interface TransactionItem {
 }
 
 const paddle = new Paddle(process.env.PADDLE_API_KEY!, {
-  environment: process.env.NEXT_PUBLIC_PADDLE_ENV === 'sandbox' 
-    ? Environment.sandbox 
+  environment: process.env.NEXT_PUBLIC_PADDLE_ENV === 'sandbox'
+    ? Environment.sandbox
     : Environment.production
 });
-const PADDLE_API_KEY = process.env.PADDLE_API_KEY;
-const PADDLE_API_URL = process.env.NEXT_PUBLIC_PADDLE_ENV === 'sandbox' 
-  ? "https://sandbox-api.paddle.com" 
-  : "https://api.paddle.com";
 
-/**
- * 1. Get a secure link from Paddle to update payment method
- */
-/**
- * 1. Get a secure link from Paddle to update payment method
- * (Updated to use SDK + Error Logging)
- */
 export async function getUpdatePaymentUrl(subscriptionId: string) {
   try {
     // 🔍 Log what we are asking for
@@ -36,24 +25,24 @@ export async function getUpdatePaymentUrl(subscriptionId: string) {
 
     // Use the SDK method instead of manual fetch
     const transaction = await paddle.subscriptions.getPaymentMethodChangeTransaction(subscriptionId);
-    
+
     // The SDK returns the transaction object directly
     if (transaction && transaction.checkout && transaction.checkout.url) {
-        console.log("   ✅ Link generated:", transaction.checkout.url);
-        return transaction.checkout.url;
+      console.log("   ✅ Link generated:", transaction.checkout.url);
+      return transaction.checkout.url;
     }
 
     console.error("   ❌ Transaction created but no URL found:", transaction);
     return null;
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("❌ Paddle Error (Update Link):", error);
-    
+
     // Log detailed API errors if available
-    if (error && error.errors) {
-       console.error("🕵️‍♂️ DETAILED ERROR:", JSON.stringify(error.errors, null, 2));
+    if (error && typeof error === 'object' && 'errors' in error) {
+      console.error("🕵️‍♂️ DETAILED ERROR:", JSON.stringify(error.errors, null, 2));
     }
-    
+
     return null;
   }
 }
@@ -63,28 +52,31 @@ export async function getUpdatePaymentUrl(subscriptionId: string) {
  */
 export async function cancelSubscription(subscriptionId: string) {
   try {
-    const response = await fetch(`${PADDLE_API_URL}/subscriptions/${subscriptionId}/cancel`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${PADDLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ effective_from: "next_billing_period" })
+    // 1. Tell Paddle to cancel at the END of the term, not immediately
+    await paddle.subscriptions.cancel(subscriptionId, {
+      effectiveFrom: 'next_billing_period' // <--- THIS IS THE CRUCIAL LINE
     });
-    
-    if (!response.ok) {
-        const err = await response.json();
-        console.error("Paddle Cancel Error:", err);
-        return { error: "Failed to cancel subscription." };
-    }
+
+    const supabase = await createClient(); // Your server-side Supabase client
+
+    // 2. Optimistically update your local database so the UI updates instantly
+    // (This avoids waiting for the webhook to fire)
+    await supabase
+      .from("businesses")
+      .update({ plan_status: "canceled" })
+      .eq("paddle_subscription_id", subscriptionId);
+
+    await supabase
+      .from("subscriptions")
+      .update({ status: "canceled" })
+      .eq("paddle_subscription_id", subscriptionId);
 
     return { success: true };
   } catch (error) {
-    return { error: "Network error connecting to billing provider." };
+    console.error("Error canceling subscription:", error);
+    return { success: false, error: "Failed to cancel subscription" };
   }
 }
-
-// ... keep your imports and interfaces ...
 
 // 1. Fetch History (Fixed & Debugging Enabled)
 export async function getSubscriptionTransactions(subscriptionId: string): Promise<TransactionItem[]> {
@@ -93,9 +85,8 @@ export async function getSubscriptionTransactions(subscriptionId: string): Promi
   try {
     // Attempt request WITHOUT 'orderBy' to reduce potential format errors
     const transactionCollection = paddle.transactions.list({
-      subscriptionId: [subscriptionId], 
+      subscriptionId: [subscriptionId],
       perPage: 20,
-      // orderBy: 'created_at=DESC' // ❌ Commenting this out to fix "Invalid Request"
     });
 
     const transactions: TransactionItem[] = [];
@@ -116,14 +107,14 @@ export async function getSubscriptionTransactions(subscriptionId: string): Promi
     console.log(`✅ Total Transactions Found: ${transactions.length}`);
     return transactions;
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("❌ Error fetching transactions:", error);
-    
+
     // 👇 THIS IS CRITICAL: Log the hidden 'errors' array to see exactly what is wrong
-    if (error && error.errors) {
+    if (error && typeof error === 'object' && 'errors' in error) {
       console.error("🕵️‍♂️ DETAILED PADDLE ERROR:", JSON.stringify(error.errors, null, 2));
     }
-    
+
     return [];
   }
 }
@@ -144,76 +135,78 @@ export async function getInvoicePdf(transactionId: string) {
 export async function getSubscriptionDetails(subscriptionId: string) {
   try {
     const subscription = await paddle.subscriptions.get(subscriptionId);
-    let paymentInfo = { brand: null, last4: null };
+    const paymentInfo = { brand: null, last4: null };
 
     // 1. Try to get ID from Subscription
-    const sub = subscription as any;
-    let pmId = sub.paymentMethodId || sub.payment_method_id;
+    // 1. Try to get ID from Subscription safely
+    const sub = subscription as unknown as Record<string, unknown>;
+    const rawPmId = sub.paymentMethodId || sub.payment_method_id;
+
+    // Safely force TypeScript to recognize this as a string
+    const pmId = typeof rawPmId === 'string' ? rawPmId : undefined;
 
     // 2. FALLBACK: Check the latest Transaction
     // We do this if ID is missing OR if we just want to confirm details
     if (!paymentInfo.brand) {
-        try {
-            const transactions = await paddle.transactions.list({
-                subscriptionId: [subscriptionId],
-                perPage: 1, 
-                status: ['completed', 'billed'], 
-            });
-            
-            // @ts-ignore 
-            for await (const txn of transactions) {
-                // @ts-ignore
-                const payments = txn.payments; 
-                if (payments && payments.length > 0) {
-                   const payment = payments[0];
+      try {
+        const transactions = await paddle.transactions.list({
+          subscriptionId: [subscriptionId],
+          perPage: 1,
+          status: ['completed', 'billed'],
+        });
 
-                   // ⚡️ KEY FIX: Grab details HERE directly. 
-                   // Don't wait to look up the ID later.
-                   if (payment.methodDetails?.card) {
-                       // @ts-ignore
-                       paymentInfo.brand = payment.methodDetails.card.type;
-                       // @ts-ignore
-                       paymentInfo.last4 = payment.methodDetails.card.last4;
-                   }
-                   
-                   // If we found the info, stop looking
-                   if (paymentInfo.brand) break;
-                }
+        for await (const txn of transactions) {
+          const payments = txn.payments;
+          if (payments && payments.length > 0) {
+            const payment = payments[0];
+
+            // ⚡️ KEY FIX: Grab details HERE directly. 
+            // Don't wait to look up the ID later.
+            if (payment.methodDetails?.card) {
+              // @ts-expect-error - bypassing strict Paddle typing
+              paymentInfo.brand = payment.methodDetails.card.type;
+              // @ts-expect-error - bypassing strict Paddle typing
+              paymentInfo.last4 = payment.methodDetails.card.last4;
             }
-        } catch (err) {
-            console.log("Fallback transaction check failed", err);
+
+            // If we found the info, stop looking
+            if (paymentInfo.brand) break;
+          }
         }
+      } catch (err) {
+        console.log("Fallback transaction check failed", err);
+      }
     }
 
     // 3. Only fetch from API if we have an ID but NO details yet
     // (This avoids the 404 error you saw)
     if (pmId && !paymentInfo.brand && subscription.customerId) {
-        try {
-            const method = await paddle.paymentMethods.get(subscription.customerId, pmId);
-            // @ts-ignore
-            if (method.type === 'card' || method.type === 'credit_card') {
-                // @ts-ignore
-                paymentInfo.brand = method.card?.type; 
-                // @ts-ignore
-                paymentInfo.last4 = method.card?.last4;
-            } else if (method.type === 'paypal') {
-                 // @ts-ignore
-                paymentInfo.brand = 'paypal';
-            }
-        } catch (e) {
-            // Silently fail here, as we likely already have info or the ID is invalid
-            console.warn("Could not fetch stored payment method (using fallback instead)");
+      try {
+        const method = await paddle.paymentMethods.get(subscription.customerId, pmId);
+        // @ts-expect-error - bypassing strict Paddle typing
+        if (method.type === 'card' || method.type === 'credit_card') {
+          // @ts-expect-error - bypassing strict Paddle typing
+          paymentInfo.brand = method.card?.type;
+          // @ts-expect-error - bypassing strict Paddle typing
+          paymentInfo.last4 = method.card?.last4;
+        } else if (method.type === 'paypal') {
+          // @ts-expect-error - bypassing strict Paddle typing
+          paymentInfo.brand = 'paypal';
         }
+      } catch (error) {
+        // Silently fail here, as we likely already have info or the ID is invalid
+        console.warn("Could not fetch stored payment method (using fallback instead)", error);
+      }
     }
 
-    const interval = subscription.billingCycle?.interval || 
-                     subscription.items[0]?.price?.billingCycle?.interval;
+    const interval = subscription.billingCycle?.interval ||
+      subscription.items[0]?.price?.billingCycle?.interval;
 
-    return { 
+    return {
       interval,
-      nextPaymentDate: subscription.nextBilledAt || subscription.currentBillingPeriod?.endsAt, 
+      nextPaymentDate: subscription.nextBilledAt || subscription.currentBillingPeriod?.endsAt,
       startDate: subscription.startedAt || subscription.createdAt,
-      paymentInfo 
+      paymentInfo
     };
   } catch (error) {
     console.error("Error fetching subscription:", error);
