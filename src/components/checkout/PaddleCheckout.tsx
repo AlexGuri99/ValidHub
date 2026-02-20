@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { initializePaddle, Paddle } from "@paddle/paddle-js";
-import { useRouter } from "next/navigation";
 
 interface Props {
   priceId: string;
@@ -12,7 +11,6 @@ interface Props {
 
 export default function PaddleCheckout({ priceId, email, userId }: Props) {
   const [paddle, setPaddle] = useState<Paddle>();
-  const router = useRouter();
 
   useEffect(() => {
     initializePaddle({ 
@@ -36,7 +34,7 @@ export default function PaddleCheckout({ priceId, email, userId }: Props) {
     if (paddle && priceId) {
       paddle.Checkout.open({
         settings: {
-          displayMode: "inline", // THIS IS KEY: Embeds it instead of popup
+          displayMode: "inline",
           theme: "light",
           locale: "en",
           frameTarget: "checkout-container", // The ID of the div to render into
