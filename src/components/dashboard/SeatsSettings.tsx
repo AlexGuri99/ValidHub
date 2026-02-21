@@ -320,8 +320,9 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
 
                     {/* Member List */}
                     {members.map((member) => {
-                        const email = member.profiles?.email || member.invite_email || "Unknown";
                         const isMe = member.profile_id === currentUser?.id;
+                        const email = (isMe ? currentUser?.email : member.profiles?.email) || member.invite_email || "Unknown";
+                        const displayName = email.split('@')[0];
 
                         return (
                             <div key={member.id} className="p-4 flex items-center justify-between border-b border-slate-100 last:border-0 hover:bg-slate-50">
@@ -331,7 +332,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                                     </div>
                                     <div>
                                         <div className="font-bold text-slate-900 text-sm">
-                                            {email} {isMe && <span className="text-slate-400 font-normal">(You)</span>}
+                                            {displayName} {isMe && <span className="text-slate-400 font-normal">(You)</span>}
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5">
                                             <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${member.role === 'owner' ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-slate-50 text-slate-500 border-slate-100"}`}>
