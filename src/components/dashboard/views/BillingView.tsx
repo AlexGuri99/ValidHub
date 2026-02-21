@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import {
   CreditCard, Calendar, CalendarClock,
   Download, ChevronRight, Layers, Loader2,
-  AlertTriangle, X, Mail
+  AlertTriangle, X, Mail, AlertCircle
 } from "lucide-react";
 import { BusinessData } from "../../BusinessDashboard";
 
@@ -18,7 +18,11 @@ import {
 const formatDate = (dateString: string | null) => {
   if (!dateString) return "N/A";
   const date = new Date(dateString);
-  return date.toLocaleDateString("en-GB", { day: 'numeric', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString("en-GB", {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).replace(/ /g, '-');
 };
 
 export default function BillingView({ business }: { business: BusinessData }) {
@@ -357,12 +361,12 @@ export default function BillingView({ business }: { business: BusinessData }) {
       </div>
       {/* CHANGE 5: New Payment History Section */}
       {isPro && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-700">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm animate-in fade-in slide-in-from-bottom-6 duration-700 relative z-10">
+          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
             <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wide">Payment History</h3>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="pb-2">
             {loadingHistory ? (
               <div className="p-8 flex justify-center text-slate-400 gap-2 items-center">
                 <Loader2 className="w-5 h-5 animate-spin" /> Loading records...
@@ -380,22 +384,38 @@ export default function BillingView({ business }: { business: BusinessData }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {/* 👇 FIX 1: Filter out 'ready' or 'draft' items */}
                   {transactions
                     .filter(txn => txn.status === 'completed' || txn.status === 'billed')
                     .map((txn) => (
                       <tr key={txn.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-6 py-4 font-medium text-slate-700">{formatDate(txn.date)}</td>
 
-                        {/* 👇 FIX 2: Divide by 100 to fix the $10,000 issue */}
+                        {/* 👇 UPDATED: Amount Column with Custom Tailwind Tooltip */}
                         <td className="px-6 py-4 text-slate-600">
-                          {new Intl.NumberFormat('en-US', { style: 'currency', currency: txn.currency }).format(parseFloat(txn.amount) / 100)}
+                          <div className="flex items-center gap-1.5">
+                            {new Intl.NumberFormat('en-US', {
+                              style: 'currency',
+                              currency: txn.currency
+                            }).format(parseFloat(txn.amount) / 100)}
+
+                            {parseFloat(txn.amount) < 0 && (
+                              <div className="group relative flex items-center justify-center cursor-help">
+                                <AlertCircle className="w-4 h-4 text-indigo-400 hover:text-indigo-600 transition-colors" />
+
+                                {/* Gorgeous hover tooltip */}
+                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-64 p-3 bg-slate-900 text-white text-xs leading-relaxed rounded-xl shadow-xl z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
+                                  The negative sign means this is a <strong>Credit Balance</strong>. We did not charge your card for the new plan, nor did we refund the money to your bank account. Instead, we banked the remaining balance into your ValidHub account.
+                                  {/* Little triangle arrow pointing down */}
+                                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-900"></div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </td>
 
                         <td className="px-6 py-4">
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold capitalize ${txn.status === 'completed' || txn.status === 'billed' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
                             }`}>
-                            {/* (Optional) Keep your icon logic here if you want */}
                             {txn.status}
                           </span>
                         </td>

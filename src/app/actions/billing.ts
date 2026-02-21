@@ -213,3 +213,29 @@ export async function getSubscriptionDetails(subscriptionId: string) {
     return { interval: null, nextPaymentDate: null, startDate: null, paymentInfo: null };
   }
 }
+
+export async function upgradeSubscription(subscriptionId: string, newPriceId: string) {
+  try {
+    console.log(`⬆️ Upgrading Sub: ${subscriptionId} to Price: ${newPriceId}`);
+
+    // Update the subscription in Paddle
+    const updatedSub = await paddle.subscriptions.update(subscriptionId, {
+      items: [
+        {
+          priceId: newPriceId,
+          quantity: 1
+        }
+      ],
+      // This tells Paddle to charge the prorated difference immediately
+      prorationBillingMode: 'prorated_immediately' 
+    });
+
+    return { success: true, status: updatedSub.status };
+  } catch (error) {
+    console.error("❌ Failed to upgrade subscription:", error);
+    if (error && typeof error === 'object' && 'errors' in error) {
+      console.error("🕵️‍♂️ PADDLE ERROR:", JSON.stringify(error.errors, null, 2));
+    }
+    return { success: false, error: "Upgrade failed. Please contact support." };
+  }
+}
