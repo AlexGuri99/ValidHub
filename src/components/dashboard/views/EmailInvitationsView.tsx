@@ -34,40 +34,50 @@ export default function EmailInvitationsView({ business }: Props) {
   const fetchUsage = useCallback(async () => {
     setLoadingUsage(true);
 
-    // 1. Get Monthly Usage & Plan Limit
+    // 1. Determine limits dynamically based on the active plan tier!
+    const tier = business.plan_tier?.toLowerCase() || 'free';
+    let calculatedMonthlyLimit = 100;
+    let calculatedDailyLimit = 10;
+
+    if (tier === 'pro') {
+      calculatedMonthlyLimit = 1000;
+      calculatedDailyLimit = 200;
+    } else if (tier === 'lite') {
+      calculatedMonthlyLimit = 500;
+      calculatedDailyLimit = 50;
+    }
+
+    // 2. Get Monthly Usage (We only need emails_sent now, we ignore DB limit)
     const { data: monthlyData } = await supabase
       .from('business_usage')
-      .select('emails_sent, email_limit')
+      .select('emails_sent')
       .eq('business_id', business.id)
       .single();
 
-    if (monthlyData) {
-      setUsage({ sent: monthlyData.emails_sent, limit: monthlyData.email_limit });
+    // Set usage using the dynamically calculated limit
+    setUsage({ 
+      sent: monthlyData ? monthlyData.emails_sent : 0, 
+      limit: calculatedMonthlyLimit 
+    });
 
-      // 2. Calculate Daily Limit based on Monthly Plan
-      // (Free=10, Lite=50, Pro=200)
-      let calculatedDailyLimit = 10;
-      if (monthlyData.email_limit >= 1000) calculatedDailyLimit = 200;
-      else if (monthlyData.email_limit >= 500) calculatedDailyLimit = 50;
+    // 3. Count Today's Emails (Client-side Date)
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
 
-      // 3. Count Today's Emails (Client-side Date)
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
+    const { count } = await supabase
+      .from('invite_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('business_id', business.id)
+      .eq('status', 'sent')
+      .gte('sent_at', startOfDay.toISOString());
 
-      const { count } = await supabase
-        .from('invite_logs')
-        .select('*', { count: 'exact', head: true })
-        .eq('business_id', business.id)
-        .eq('status', 'sent')
-        .gte('sent_at', startOfDay.toISOString());
-
-      setDailyUsage({
-        sent: count || 0,
-        limit: calculatedDailyLimit
-      });
-    }
+    setDailyUsage({
+      sent: count || 0,
+      limit: calculatedDailyLimit
+    });
+    
     setLoadingUsage(false);
-  }, [business.id, supabase]);
+  }, [business.id, business.plan_tier, supabase]);
 
   useEffect(() => {
     fetchUsage();
