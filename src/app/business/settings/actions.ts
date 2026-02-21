@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 // 1. Transfer Ownership
 export async function transferOwnership(businessId: string, newOwnerProfileId: string) {
@@ -233,4 +234,39 @@ export async function updateReceiptSettings(businessId: string, formData: FormDa
   revalidatePath('/company/[slug]', 'page'); 
 
   return { success: true };
+}
+
+export async function deleteUserAccount(businessId: string, confirmEmail: string) {
+    const supabase = await createClient(); // Your standard server client
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user || user.email !== confirmEmail) {
+        return { error: "Email confirmation does not match." };
+    }
+
+    // 1. Delete the business first (to clean up reviews, subscriptions, etc.)
+    const { error: busError } = await supabase
+        .from("businesses")
+        .delete()
+        .eq("id", businessId);
+
+    if (busError) return { error: "Failed to delete business data." };
+
+    // 2. Use the Service Role Key to delete the user entirely
+    const supabaseAdmin = createAdminClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+
+    // Deleting from auth.users will automatically CASCADE 
+    // and delete their row in public.profiles and business_admins
+    const { error: userError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+
+    if (userError) {
+        console.error("Failed to delete user auth:", userError);
+        return { error: "Business deleted, but failed to wipe user profile." };
+    }
+
+    return { success: true };
 }

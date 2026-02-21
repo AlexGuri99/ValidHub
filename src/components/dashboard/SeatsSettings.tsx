@@ -5,7 +5,7 @@ import { createClient } from "@/utils/supabase/client";
 import { Trash2, Mail, Clock, Plus, User as UserIcon, Crown, ImageIcon, Users, ReceiptText } from "lucide-react";
 import ActionModal, { ActionType } from "../ActionModal";
 import { updateEmail } from "@/app/settings/actions";
-import { transferOwnership, removeTeamMember, deleteBusiness } from "@/app/business/settings/actions";
+import { transferOwnership, removeTeamMember, deleteBusiness, deleteUserAccount } from "@/app/business/settings/actions";
 import LogoUploader from "./LogoUploader";
 import UpdateReceiptModal from "./UpdateReceiptModal";
 
@@ -43,6 +43,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
     const [showTransferModal, setShowTransferModal] = useState(false);
     const [showDeleteBusinessModal, setShowDeleteBusinessModal] = useState(false);
     const [showReceiptModal, setShowReceiptModal] = useState(false);
+    const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
     // Inputs for Modals
     const [selectedNewOwner, setSelectedNewOwner] = useState("");
@@ -150,22 +151,23 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
     const handleRemoveUser = async (targetId: string, targetProfileId: string | null) => {
         const isMe = targetProfileId === currentUser?.id;
 
-        // Special Logic for Owner Leaving
-        if (isMe && isOwner) {
+        if (isMe) {
             if (members.length === 1) {
-                // Last user logic
-                if (confirm("Warning: Leaving as the last user will DELETE this business page. Continue?")) {
-                    setShowDeleteBusinessModal(true);
-                }
-            } else {
-                // Force transfer logic
+                // 1. You are the LAST user. Trigger complete Business Deletion.
+                // We skip the native confirm() because the Modal forces email typing anyway.
+                setIsDeletingAccount(true);
+                setShowDeleteBusinessModal(true);
+                return;
+            } else if (isOwner) {
+                // 2. You are the Owner, but others exist. Force Ownership Transfer.
                 setShowTransferModal(true);
+                return;
             }
-            return;
         }
 
+        // 3. Standard Logic: Removing someone else, OR a non-owner removing themselves
         const confirmMessage = targetProfileId
-            ? (isMe ? "Are you sure you want to delete your account from this business?" : "Remove this user?")
+            ? (isMe ? "Are you sure you want to remove your access to this business?" : "Remove this user?")
             : "Cancel this invitation?";
 
         if (!confirm(confirmMessage)) return;
@@ -180,9 +182,15 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
     };
 
     const handleDeleteBusiness = async () => {
-        const res = await deleteBusiness(businessId, deleteConfirmationEmail);
-        if (res.error) alert(res.error);
-        else window.location.href = "/business";
+        if (isDeletingAccount) {
+            const res = await deleteUserAccount(businessId, deleteConfirmationEmail);
+            if (res.error) alert(res.error);
+            else window.location.href = "/";
+        } else {
+            const res = await deleteBusiness(businessId, deleteConfirmationEmail);
+            if (res.error) alert(res.error);
+            else window.location.href = "/business";
+        }
     };
 
     if (loading) return <div className="p-12 text-center text-slate-400">Loading settings...</div>;
@@ -448,7 +456,9 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
             {showDeleteBusinessModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
                     <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border-2 border-red-100">
-                        <h3 className="text-xl font-bold text-red-600 mb-2">Delete Business?</h3>
+                        <h3 className="text-xl font-bold text-red-600 mb-2">
+                            {isDeletingAccount ? "Delete Account & Business?" : "Delete Business?"}
+                        </h3>
                         <p className="text-slate-500 text-sm mb-6">
                             Type your email <strong>{currentUser?.email}</strong> to confirm deletion.
                         </p>
