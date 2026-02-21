@@ -50,7 +50,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
     useEffect(() => {
         const init = async () => {
             const { data: { user } } = await supabase.auth.getUser();
-             
+
             setCurrentUser(user);
             // Generate a random token for DNS/Meta verification
             setVerificationToken(crypto.randomUUID().replace(/-/g, '').substring(0, 24));
@@ -292,7 +292,11 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
                             <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-20 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500 resize-none" />
                         </div>
-                        <button onClick={() => setStep(2)} disabled={!domain || !name} className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl disabled:opacity-50">
+                        <button
+                            onClick={() => setStep(2)}
+                            disabled={!domain.trim() || !name.trim() || !contactEmail.trim() || !description.trim()}
+                            className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                        >
                             Next: Verify Ownership
                         </button>
                     </div>
