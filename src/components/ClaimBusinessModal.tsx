@@ -2,8 +2,18 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Code } from "lucide-react";
+import { Loader2, X, Globe, CreditCard, Mail, UploadCloud, CheckCircle, ShieldAlert, ReceiptText, Code, AlertTriangle } from "lucide-react";
 import PostalMime from 'postal-mime';
+
+const FREE_EMAIL_DOMAINS = [
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com",
+    "live.com", "msn.com", "windowslive.com", "yahoo.com",
+    "ymail.com", "rocketmail.com", "icloud.com", "mac.com",
+    "me.com", "aol.com", "aim.com", "protonmail.com",
+    "proton.me", "pm.me", "tutanota.com", "tuta.io",
+    "zoho.com", "yandex.com", "yandex.ru", "mail.com",
+    "mail.ru", "gmx.com", "gmx.net", "inbox.com"
+];
 
 interface Props {
     isOpen: boolean;
@@ -67,6 +77,12 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
             } catch { }
         }
     }, [domain, name]);
+
+    // 1. Clean the domain input first (strip https, www, and slashes)
+    const cleanDomainForCheck = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].toLowerCase();
+
+    // 2. Check the cleaned domain against the blacklist
+    const isFreemailDomain = FREE_EMAIL_DOMAINS.includes(cleanDomainForCheck);
 
     // --- LOGIC: Check if Email Matches Domain ---
     const isEmailMatch = () => {
@@ -277,7 +293,7 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                     <div className="space-y-4">
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Step 1/4: Business Details</p>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Website</label>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Website (Please insert full URL)</label>
                             <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-indigo-500" />
                         </div>
                         <div>
@@ -311,14 +327,26 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                             <p className="text-sm text-slate-500">Prevent identity theft by verifying you control this domain.</p>
                         </div>
 
-                        <div className="space-y-3">
+                        {/* 👇 1. SHOW THE WARNING IF IT'S A FREE DOMAIN */}
+                        {isFreemailDomain && (
+                            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 mb-4">
+                                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-bold text-amber-900">Email Verification Disabled</h4>
+                                    <p className="text-sm text-amber-800 mt-1">
+                                        Because <strong>{domain}</strong> is a public email provider, email verification is disabled to prevent fraud. Please use <strong>DNS</strong> or <strong>HTML</strong> verification.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
+                        <div className="space-y-3">
                             {/* OPTION 1: EMAIL MATCH */}
                             <button
                                 onClick={() => setOwnershipMethod('email')}
-                                disabled={!isEmailMatch()}
+                                disabled={!isEmailMatch() || isFreemailDomain}
                                 className={`w-full p-4 border-2 rounded-xl text-left transition-all relative ${ownershipMethod === 'email' ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
-                                    } ${!isEmailMatch() ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                    } ${(!isEmailMatch() || isFreemailDomain) ? 'opacity-60 cursor-not-allowed bg-slate-50' : ''}`}
                             >
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm">
@@ -327,16 +355,27 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     <div>
                                         <h4 className="font-bold text-slate-900 flex items-center gap-2">
                                             Domain Email Match
-                                            {isEmailMatch() && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full uppercase tracking-wide">Instant</span>}
+                                            {isEmailMatch() && !isFreemailDomain && <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full uppercase tracking-wide">Instant</span>}
                                         </h4>
                                         <p className="text-xs text-slate-500 mt-1">
-                                            Verify using your current login: <strong>{currentUser?.email}</strong>
+                                            {isFreemailDomain
+                                                ? "Disabled for public email providers."
+                                                : <>Verify using your current login: <strong>{currentUser?.email}</strong></>
+                                            }
                                         </p>
                                     </div>
                                 </div>
-                                {!isEmailMatch() && (
+
+                                {/* Show warning badge if disabled for mismatch */}
+                                {!isEmailMatch() && !isFreemailDomain && (
                                     <div className="absolute top-2 right-2 text-[10px] bg-slate-100 text-slate-500 px-2 py-1 rounded">
                                         Email doesn&apos;t match domain
+                                    </div>
+                                )}
+                                {/* Show warning badge if disabled for Freemail */}
+                                {isFreemailDomain && (
+                                    <div className="absolute top-2 right-2 text-[10px] bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">
+                                        Disabled
                                     </div>
                                 )}
                             </button>
