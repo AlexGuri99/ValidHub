@@ -130,7 +130,7 @@ export default function Pricing({ businessId, user }: { businessId?: string, use
 
     if (res.success) {
       toast.success("Subscription successfully updated!");
-      window.location.href = "/business/billing";
+      window.location.href = "/dashboard";
     } else {
       toast.error(res.error || "Failed to update subscription.");
       setIsUpgrading(null);
@@ -188,7 +188,7 @@ export default function Pricing({ businessId, user }: { businessId?: string, use
 
             if (plan.id === "free") {
               // Free Plan: Go to dashboard if logged in, Register if not
-              const href = isLogged ? "/business" : "/auth/register?isBusiness=true&redirect_to=business_onboarding";
+              const href = isLogged ? "/dashboard" : "/auth/register?isBusiness=true&redirect_to=business_onboarding";
               buttonContent = (
                 <Link href={href} className={cn("w-full py-3 rounded-lg font-bold text-sm transition-all duration-200 mt-auto shadow-sm flex items-center justify-center gap-2", plan.popular ? "bg-indigo-600 text-white hover:bg-indigo-700" : "bg-white text-slate-700 hover:text-indigo-600 border border-slate-200")}>
                   {isLogged ? "Go to Dashboard" : plan.cta}

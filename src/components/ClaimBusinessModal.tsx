@@ -78,11 +78,16 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
         }
     }, [domain, name]);
 
-    // 1. Clean the domain input first (strip https, www, and slashes)
+    // 1. Clean the domain input first
     const cleanDomainForCheck = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].toLowerCase();
 
-    // 2. Check the cleaned domain against the blacklist
-    const isFreemailDomain = FREE_EMAIL_DOMAINS.includes(cleanDomainForCheck);
+    // 2. Define the core brands that should NEVER be claimable via email
+    const coreFreemails = ["gmail", "yahoo", "hotmail", "outlook", "live", "aol", "icloud"];
+
+    // 3. Check exact match OR if it starts with "gmail.", "yahoo.", etc.
+    const isFreemailDomain = 
+        FREE_EMAIL_DOMAINS.includes(cleanDomainForCheck) || 
+        coreFreemails.some(core => cleanDomainForCheck.startsWith(`${core}.`));
 
     // --- LOGIC: Check if Email Matches Domain ---
     const isEmailMatch = () => {
