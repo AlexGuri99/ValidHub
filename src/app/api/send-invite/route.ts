@@ -105,9 +105,25 @@ export async function POST(req: Request) {
       );
     }
 
+    // Fetch the business's custom template (Fallback to defaults if not set)
+    const { data: bizData } = await supabaseAdmin
+      .from('businesses')
+      .select('name, invite_subject, invite_body')
+      .eq('id', businessId)
+      .single();
+
+    const subject = bizData?.invite_subject || "How was your experience with {{company_name}}?";
+    const bodyText = bizData?.invite_body || "Thank you for your recent purchase. We would love to hear your feedback.\n\nPlease take a moment to rate your experience with {{company_name}}.";
+
     // 5. Send Email via ZeptoMail
     console.log("🚀 Calling ZeptoMail for:", customerEmail);
-    const emailResult = await sendReviewInvite(customerEmail, customerName);
+    const emailResult = await sendReviewInvite(
+        customerEmail, 
+        customerName, 
+        bizData?.name || "Us", 
+        subject, 
+        bodyText
+    );
 
     if (!emailResult.success) {
       console.error("❌ ZeptoMail Failed:", emailResult.error);

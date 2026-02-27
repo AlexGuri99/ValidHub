@@ -89,6 +89,44 @@ export default function EmailInvitationsView({ business }: Props) {
   const [templateBody, setTemplateBody] = useState("Thank you for your recent purchase. We would love to hear your feedback.\n\nPlease take a moment to rate your experience with {{company_name}}.");
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
 
+  // Fetch saved templates on mount
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      const { data } = await supabase
+        .from('businesses')
+        .select('invite_subject, invite_body')
+        .eq('id', business.id)
+        .single();
+
+      if (data) {
+        if (data.invite_subject) setTemplateSubject(data.invite_subject);
+        if (data.invite_body) setTemplateBody(data.invite_body);
+      }
+    };
+    fetchTemplates();
+  }, [business.id, supabase]);
+
+  // Save handler
+  const handleSaveTemplate = async () => {
+    setIsSavingTemplate(true);
+    const { error } = await supabase
+      .from('businesses')
+      .update({
+        invite_subject: templateSubject,
+        invite_body: templateBody
+      })
+      .eq('id', business.id);
+
+    setIsSavingTemplate(false);
+    
+    if (error) {
+      toast.error("Failed to save template.");
+      console.error(error);
+    } else {
+      toast.success("Template saved successfully!");
+    }
+  };
+
   const isFreePlan = business.plan_tier === 'free';
 
   // --- BULK UPLOAD STATE ---
@@ -680,7 +718,7 @@ export default function EmailInvitationsView({ business }: Props) {
 
               {/* Dynamic Variables Guide */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
-                <p className="font-bold text-slate-700 mb-1">Available Variables:</p>
+                <p className="font-bold text-slate-700 text-sm mb-1">Available Variables:</p>
                 <div className="flex flex-wrap gap-2">
                   <code className="bg-white px-1.5 py-0.5 border border-slate-200 rounded text-indigo-600">{`{{customer_name}}`}</code>
                   <code className="bg-white px-1.5 py-0.5 border border-slate-200 rounded text-indigo-600">{`{{company_name}}`}</code>
@@ -694,7 +732,7 @@ export default function EmailInvitationsView({ business }: Props) {
                   type="text"
                   value={templateSubject}
                   onChange={(e) => setTemplateSubject(e.target.value)}
-                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                 />
               </div>
 
@@ -705,21 +743,17 @@ export default function EmailInvitationsView({ business }: Props) {
                   rows={6}
                   value={templateBody}
                   onChange={(e) => setTemplateBody(e.target.value)}
-                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none"
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none"
                 />
               </div>
 
               <button
                 disabled={isFreePlan || isSavingTemplate}
-                onClick={() => {
-                  // TODO: Add Supabase save logic here
-                  setIsSavingTemplate(true);
-                  setTimeout(() => { setIsSavingTemplate(false); toast.success("Template saved!"); }, 1000);
-                }}
+                onClick={handleSaveTemplate}
                 className="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isSavingTemplate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Save Template
+                {isSavingTemplate ? "Saved!" : "Save Template"}
               </button>
             </div>
 
