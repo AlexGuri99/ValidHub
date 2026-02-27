@@ -1,7 +1,8 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState } from "react";
-import { Copy, Lock, Check, ShieldCheck, LayoutTemplate, Code, Settings } from "lucide-react";
+import { Lock, Check, ShieldCheck, LayoutTemplate, Code, Settings } from "lucide-react";
 import Link from "next/link";
 import WidgetConfigModal from "../WidgetConfigModal";
 
@@ -64,12 +65,18 @@ export default function WidgetsView({ business }: Props) {
 
     // --- 2. LIVE WIDGET CODE GENERATOR ---
     const generateWidgetCode = (type: 'mini' | 'carousel') => {
+        // 👇 Add this missing line to define isDev
+        const isDev = process.env.NODE_ENV === "development";
+
+        // Use local script for dev, production URL for live
+        const scriptSrc = isDev ? "http://localhost:3000/widgets.js" : "https://validhub.net/widgets.js";
+
         return `<div id="validhub-widget-${type}" 
   data-id="${business.id}" 
   data-theme="${widgetTheme}"
   ${type === 'mini' ? `data-color="${accentColor}"` : ''}>
 </div>
-<script src="https://cdn.validhub.net/widgets.js" async></script>`;
+<script src="${scriptSrc}" async></script>`;
     };
 
     return (
@@ -94,7 +101,7 @@ export default function WidgetsView({ business }: Props) {
                                 <div className="text-left">
                                     <div className="text-sm text-black font-bold">ValidHub Verified</div>
                                     <div className="flex items-center gap-1 text-[12px] font-bold text-slate-500">
-                                        <span className="text-black">{business.overall_rating} Rated</span>
+                                        <span className="text-black">{business.overall_rating.toFixed(1)} Rated</span>
                                     </div>
                                 </div>
                             </div>
@@ -132,7 +139,7 @@ export default function WidgetsView({ business }: Props) {
                                 <img src="/validhub2.svg" alt="VH" className="w-8 h-8 rounded object-contain" />
                                 <div className="text-left">
                                     <div className="text-sm text-black font-bold">ValidHub Verified</div>
-                                    <div className="text-xs text-black font-bold">{business.overall_rating} Rated</div>
+                                    <div className="text-xs text-black font-bold">{business.overall_rating.toFixed(1)} Rated</div>
                                     <div className="flex items-center gap-1 text-[12px] font-bold text-slate-500">
                                         <span className="text-black">{business.total_reviews_count} Reviews</span>
                                         {renderStars(business.overall_rating)}
@@ -174,7 +181,7 @@ export default function WidgetsView({ business }: Props) {
                                 <img src="/validhub2.svg" alt="VH" className="w-8 h-8 rounded object-contain" />
                                 <div className="text-left">
                                     <div className="text-sm text-white font-bold">ValidHub Verified</div>
-                                    <div className="text-xs text-white font-bold">{business.overall_rating} Rated</div>
+                                    <div className="text-xs text-white font-bold">{business.overall_rating.toFixed(1)} Rated</div>
                                     <div className="flex items-center gap-1 text-[12px] font-bold text-slate-400">
                                         <span className="text-white">{business.total_reviews_count} Reviews</span>
                                         {renderStars(business.overall_rating)}
@@ -239,7 +246,7 @@ export default function WidgetsView({ business }: Props) {
                                     <Lock className="w-5 h-5 text-slate-400" />
                                 </div>
                                 <p className="text-normal font-bold text-black-500 mb-2">Mini Score Widget</p>
-                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro and Advanced Plans</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro Plan</p>
                                 <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
                             </div>
                         )}
@@ -247,7 +254,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Mini Score</p>
-                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro & Advanced</span>
+                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro</span>
                             </div>
                             <div className={`p-4 rounded-lg border flex items-center justify-between ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
                                 <div className="flex items-center gap-3">
@@ -267,18 +274,14 @@ export default function WidgetsView({ business }: Props) {
                             </div>
                         </div>
 
-                        <div className="bg-slate-900 rounded-xl p-4 relative group shadow-inner">
-                            <button
-                                disabled={!hasAccess('pro')}
-                                onClick={() => handleCopy('mini', generateWidgetCode('mini'))}
-                                className="absolute top-2 right-2 p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-md transition-colors"
-                            >
-                                {copiedId === 'mini' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-                            </button>
-                            <code className="text-xs text-indigo-300 font-mono block break-all pr-8">
-                                {generateWidgetCode('mini')}
-                            </code>
-                        </div>
+                        <button
+                            disabled={!hasAccess('pro')}
+                            onClick={() => handleCopy('mini', generateWidgetCode('mini'))}
+                            className="text-sm font-bold flex items-center justify-center gap-2 w-full py-3 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-all active:scale-95 disabled:opacity-50"
+                        >
+                            {copiedId === 'mini' ? <Check className="w-4 h-4 text-green-600" /> : <Code className="w-4 h-4" />}
+                            {copiedId === 'mini' ? "Copied!" : "Copy Code"}
+                        </button>
                     </div>
 
                     {/* WIDGET 2: Carousel */}
@@ -290,7 +293,7 @@ export default function WidgetsView({ business }: Props) {
                                     <Lock className="w-5 h-5 text-slate-400" />
                                 </div>
                                 <p className="text-normal font-bold text-black-500 mb-2">Carousel Widget</p>
-                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro and Advanced Plans</p>
+                                <p className="text-normal font-bold text-slate-500 mb-2">Available on Pro Plan</p>
                                 <Link href="/pricing" className="text-[14px] font-bold text-indigo-600 hover:underline">Upgrade to Unlock</Link>
                             </div>
                         )}
@@ -298,7 +301,7 @@ export default function WidgetsView({ business }: Props) {
                         <div className={`p-6 border rounded-xl shadow-sm ${widgetTheme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
                             <div className="flex justify-between items-center mb-4">
                                 <p className="text-xs font-bold text-slate-400 uppercase">Preview: Review Carousel</p>
-                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro & Advanced</span>
+                                <span className="text-[12px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-100">Pro</span>
                             </div>
 
                             <div className={`p-4 rounded-lg border relative ${widgetTheme === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}>
@@ -317,7 +320,7 @@ export default function WidgetsView({ business }: Props) {
                                     <img src="/validhub2.svg" alt="VH" className="w-10 h-10 rounded object-contain" />
                                     <span className="font-bold text-normal">Recent Reviews</span>
                                     <div className="flex items-center gap-1 opacity-60">
-                                        <span className="font-bold text-sm">{business.overall_rating} Rated</span>
+                                        <span className="font-bold text-sm">{business.overall_rating.toFixed(1)} Rated</span>
                                     </div>
                                 </div>
                                 <div className="p-3 rounded bg-black/5 border border-black/5 mb-2">
@@ -325,7 +328,7 @@ export default function WidgetsView({ business }: Props) {
                                         {renderStars(business.overall_rating)}
                                         <span className="text-[9px] opacity-40">2 days ago</span>
                                     </div>
-                                    <p className="text-xs italic opacity-80 line-clamp-2">"Great service! The verification gave me peace of mind."</p>
+                                    <p className="text-xs italic opacity-80 line-clamp-2">&quot;Great service! The verification gave me peace of mind.&quot;</p>
                                     <div className="flex items-center gap-2 mt-2">
                                         <div className="w-4 h-4 bg-slate-300 rounded-full"></div>
                                         <p className="text-[10px] font-bold opacity-60">Alice M.</p>
@@ -339,18 +342,14 @@ export default function WidgetsView({ business }: Props) {
                             </div>
                         </div>
 
-                        <div className="bg-slate-900 rounded-xl p-4 relative group shadow-inner">
-                            <button
-                                disabled={!hasAccess('pro')}
-                                onClick={() => handleCopy('carousel', generateWidgetCode('carousel'))}
-                                className="absolute top-2 right-2 p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-md transition-colors"
-                            >
-                                {copiedId === 'carousel' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-                            </button>
-                            <code className="text-xs text-indigo-300 font-mono block break-all pr-8">
-                                {generateWidgetCode('carousel')}
-                            </code>
-                        </div>
+                        <button
+                            disabled={!hasAccess('pro')}
+                            onClick={() => handleCopy('carousel', generateWidgetCode('carousel'))}
+                            className="text-sm font-bold flex items-center justify-center gap-2 w-full py-3 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-all active:scale-95 disabled:opacity-50"
+                        >
+                            {copiedId === 'carousel' ? <Check className="w-4 h-4 text-green-600" /> : <Code className="w-4 h-4" />}
+                            {copiedId === 'carousel' ? "Copied!" : "Copy Code"}
+                        </button>
                     </div>
 
                 </div>
