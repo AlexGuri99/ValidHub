@@ -55,9 +55,9 @@ export default function EmailInvitationsView({ business }: Props) {
       .single();
 
     // Set usage using the dynamically calculated limit
-    setUsage({ 
-      sent: monthlyData ? monthlyData.emails_sent : 0, 
-      limit: calculatedMonthlyLimit 
+    setUsage({
+      sent: monthlyData ? monthlyData.emails_sent : 0,
+      limit: calculatedMonthlyLimit
     });
 
     // 3. Count Today's Emails (Client-side Date)
@@ -75,7 +75,7 @@ export default function EmailInvitationsView({ business }: Props) {
       sent: count || 0,
       limit: calculatedDailyLimit
     });
-    
+
     setLoadingUsage(false);
   }, [business.id, business.plan_tier, supabase]);
 
@@ -118,7 +118,7 @@ export default function EmailInvitationsView({ business }: Props) {
       .eq('id', business.id);
 
     setIsSavingTemplate(false);
-    
+
     if (error) {
       toast.error("Failed to save template.");
       console.error(error);
@@ -180,10 +180,6 @@ export default function EmailInvitationsView({ business }: Props) {
         setUsage(prev => ({ ...prev, sent: prev.sent + 1 }));
         setQuickForm({ name: "", email: "", orderId: "" });
       }
-
-      // Update local usage immediately without waiting for re-fetch
-      setUsage(prev => ({ ...prev, sent: prev.sent + 1 }));
-      setQuickForm({ name: "", email: "", orderId: "" });
 
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "An unknown error occurred";
@@ -392,13 +388,17 @@ export default function EmailInvitationsView({ business }: Props) {
               </div>
               <button
                 type="submit"
-                disabled={loadingUsage || isSending || remaining <= 0}
+                disabled={loadingUsage || isSending || usage.sent >= usage.limit || dailyUsage.sent >= dailyUsage.limit}
                 className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isSending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" /> Sending...
                   </>
+                ) : usage.sent >= usage.limit ? (
+                  "You've reached your monthly limit for now"
+                ) : dailyUsage.sent >= dailyUsage.limit ? (
+                  "You've reached your daily limit for now"
                 ) : (
                   <>
                     <Send className="w-4 h-4" /> Send Invitation
@@ -498,8 +498,10 @@ export default function EmailInvitationsView({ business }: Props) {
                     </button>
                     <button
                       onClick={async () => {
-                        if (remaining < csvData.length) {
-                          toast.error(`Not enough credits. You need ${csvData.length}, but have ${remaining}.`);
+                        const trueRemaining = Math.min(usage.limit - usage.sent, dailyUsage.limit - dailyUsage.sent);
+
+                        if (trueRemaining < csvData.length) {
+                          toast.error(`Not enough credits. You need ${csvData.length}, but have ${trueRemaining}.`);
                           return;
                         }
 
@@ -536,14 +538,11 @@ export default function EmailInvitationsView({ business }: Props) {
 
                         // 🔔 LOGIC: Show different messages based on results
                         if (skippedCount > 0) {
-                          // Mixed Result: Some sent, some skipped
                           setWarningMessage(`${successCount} emails sent. ${skippedCount} were skipped (already invited recently).`);
-                          setTimeout(() => setWarningMessage(null), 8000); // Show for 8 seconds
+                          setTimeout(() => setWarningMessage(null), 8000);
                         } else if (successCount > 0) {
-                          // Perfect Result
                           toast.success(`Success! Sent ${successCount} emails.`);
                         } else {
-                          // All failed
                           toast.error("Failed to send emails. Please try again.");
                         }
 
@@ -551,11 +550,29 @@ export default function EmailInvitationsView({ business }: Props) {
                         fetchUsage(); // Refresh stats
                         fetchHistory(); // Refresh history
                       }}
-                      disabled={isSending}
-                      className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-md transition-all flex items-center gap-2"
+                      disabled={
+                        isSending ||
+                        usage.sent >= usage.limit ||
+                        dailyUsage.sent >= dailyUsage.limit ||
+                        csvData.length > Math.min(usage.limit - usage.sent, dailyUsage.limit - dailyUsage.sent)
+                      }
+                      className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                     >
-                      {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                      Send {csvData.length} Emails
+                      {isSending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" /> Sending...
+                        </>
+                      ) : usage.sent >= usage.limit ? (
+                        "Monthly limit reached"
+                      ) : dailyUsage.sent >= dailyUsage.limit ? (
+                        "Daily limit reached"
+                      ) : csvData.length > Math.min(usage.limit - usage.sent, dailyUsage.limit - dailyUsage.sent) ? (
+                        `You have ${Math.min(usage.limit - usage.sent, dailyUsage.limit - dailyUsage.sent)} invites left`
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" /> Send {csvData.length} Emails
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

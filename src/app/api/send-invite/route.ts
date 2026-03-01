@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { businessId, customerName } = body;
     
-    // 🔒 FORCE LOWERCASE & TRIM to prevent case-sensitive duplicates
+    // FORCE LOWERCASE & TRIM to prevent case-sensitive duplicates
     const customerEmail = body.customerEmail?.toLowerCase().trim();
 
     // Validate inputs
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // --- 🆕 ROBUST DUPLICATE CHECK START ---
+    // --- ROBUST DUPLICATE CHECK START ---
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -53,18 +53,44 @@ export async function POST(req: Request) {
         message: "User invited in last 30 days." 
       });
     }
-    // --- 🆕 ROBUST DUPLICATE CHECK END ---
+    // --- ROBUST DUPLICATE CHECK END ---
 
+    // --- 4. FETCH BUSINESS DATA & CALCULATE DYNAMIC LIMITS ---
+    // We fetch this first so we know what tier they are on!
+    const { data: bizData } = await supabaseAdmin
+      .from('businesses')
+      .select('name, plan_tier, invite_subject, invite_body')
+      .eq('id', businessId)
+      .single();
 
-    // 4. Check Usage Limits (Monthly & Daily)
+    if (!bizData) {
+      return NextResponse.json({ error: "Business not found" }, { status: 404 });
+    }
+
+    // Determine limits dynamically based on the tier
+    const tier = bizData.plan_tier?.toLowerCase() || 'free';
+    let monthlyLimit = 100;
+    let dailyLimit = 10;
+
+    if (tier === 'pro') {
+      monthlyLimit = 1000;
+      dailyLimit = 200;
+    } else if (tier === 'lite') {
+      monthlyLimit = 500;
+      dailyLimit = 50;
+    } else if (tier === 'advanced') {
+      monthlyLimit = 3000;
+      dailyLimit = 500;
+    }
+
+    // --- 5. CHECK USAGE & AUTOMATIC MONTHLY RESET ---
     const { data: usage, error: usageError } = await supabaseAdmin
       .from('business_usage')
-      .select('emails_sent, email_limit')
+      .select('emails_sent, month_start') // We grab month_start instead of email_limit
       .eq('business_id', businessId)
       .single();
 
     if (usageError || !usage) {
-      // Create usage record if missing
       const { error: insertError } = await supabaseAdmin
         .from('business_usage')
         .insert({ business_id: businessId });
@@ -75,11 +101,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Initializing account, please try again." }, { status: 500 });
     }
 
-    // --- DAILY LIMIT LOGIC ---
-    let dailyLimit = 10; // Free
-    if (usage.email_limit >= 500) dailyLimit = 50;   // Lite
-    if (usage.email_limit >= 1000) dailyLimit = 200; // Pro
+    // THE MONTHLY RESET LOGIC
+    const currentMonth = new Date().toISOString().slice(0, 7); // e.g., "2026-03"
+    const dbMonth = usage.month_start ? usage.month_start.slice(0, 7) : "";
 
+    // If it's a new calendar month, reset the counter to 0
+    if (dbMonth !== currentMonth) {
+        usage.emails_sent = 0; // Reset locally
+        await supabaseAdmin
+            .from('business_usage')
+            .update({ 
+                emails_sent: 0, 
+                month_start: new Date().toISOString() 
+            })
+            .eq('business_id', businessId);
+    }
+
+    // --- DAILY LIMIT LOGIC ---
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0); 
 
@@ -97,23 +135,17 @@ export async function POST(req: Request) {
         }, { status: 429 });
     }
 
-    // Check Monthly Limit
-    if (usage.emails_sent >= usage.email_limit) {
+    // --- MONTHLY LIMIT LOGIC ---
+    if (usage.emails_sent >= monthlyLimit) {
       return NextResponse.json(
         { error: "Monthly email limit reached. Please upgrade your plan." }, 
         { status: 402 }
       );
     }
 
-    // Fetch the business's custom template (Fallback to defaults if not set)
-    const { data: bizData } = await supabaseAdmin
-      .from('businesses')
-      .select('name, invite_subject, invite_body')
-      .eq('id', businessId)
-      .single();
-
-    const subject = bizData?.invite_subject || "How was your experience with {{company_name}}?";
-    const bodyText = bizData?.invite_body || "Thank you for your recent purchase. We would love to hear your feedback.\n\nPlease take a moment to rate your experience with {{company_name}}.";
+    // Prepare Template Strings
+    const subject = bizData.invite_subject || "How was your experience with {{company_name}}?";
+    const bodyText = bizData.invite_body || "Thank you for your recent purchase. We would love to hear your feedback.\n\nPlease take a moment to rate your experience with {{company_name}}.";
 
     // 5. Send Email via ZeptoMail
     console.log("🚀 Calling ZeptoMail for:", customerEmail);
