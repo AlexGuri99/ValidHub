@@ -70,6 +70,9 @@ export async function processSilverVerification(
     // immediately. The raw email is never stored or returned in the response.
     formData.append('salt', PLATFORM_SALT); 
 
+    // 👇 ADD THIS LINE: Pass the user's email to the server for the B2B check
+    formData.append('userEmail', currentUserEmail);
+
     // Call the server action to perform OCR and Forensic Analysis
     const analysis = await analyzeDocumentAction(formData);
 

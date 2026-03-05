@@ -1,5 +1,6 @@
 import PostalMime from 'postal-mime';
 import SHA256 from 'crypto-js/sha256';
+import { verifyEmailMatch } from './email-match';
 
 const PLATFORM_SALT = "VALIDHUB_PUBLIC_SALT_V1"; 
 
@@ -41,15 +42,17 @@ export async function processEmailVerification(
     const extractedRecipientEmail = recipient.address.toLowerCase().trim();
     const userEmail = currentUserEmail.toLowerCase().trim();
 
-    const extractedReviewerID = SHA256(extractedRecipientEmail + PLATFORM_SALT).toString();
-    const userReviewerID = SHA256(userEmail + PLATFORM_SALT).toString();
-
-    if (extractedReviewerID !== userReviewerID) {
+    // 👇 Use the B2B helper function here instead of a strict hash match
+    if (!verifyEmailMatch(userEmail, extractedRecipientEmail)) {
       return { 
         isValid: false, 
-        error: "Identity Mismatch: The email receipt does not belong to your registered account." 
+        error: "Identity Mismatch: The email receipt does not belong to your registered account or corporate domain." 
       };
     }
+
+    // We hash the USER'S email so the nullifier is permanently tied to their account,
+    // preventing them from leaving 5 reviews with 5 different corporate receipts.
+    const userReviewerID = SHA256(userEmail + PLATFORM_SALT).toString();
 
     // --- 3. ORIGIN CHECK (The Fix) ---
     const sender = emailContent.from;
@@ -106,8 +109,8 @@ export async function processEmailVerification(
         }
     }
 
-    // --- 5. SUCCESS ---
-    const nullifier = SHA256(extractedReviewerID + businessId).toString();
+    // --- 5. SUCCESS --- Lock the nullifier using the User's ID, not the receipt's ID
+    const nullifier = SHA256(userReviewerID + businessId).toString();
 
     return {
       isValid: true,
