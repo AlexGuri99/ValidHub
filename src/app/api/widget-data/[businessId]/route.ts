@@ -24,7 +24,7 @@ export async function GET(
   // 1. Fetch Business Info AND Widget Settings
   const { data: bizData, error: bizError } = await supabase
     .from('businesses')
-    .select('name, slug, overall_rating, total_reviews_count, gold_reviews_count, widget_settings')
+    .select('name, slug, logo, overall_rating, total_reviews_count, gold_reviews_count, widget_settings')
     .eq('id', businessId)
     .single();
 
@@ -60,6 +60,7 @@ export async function GET(
   return NextResponse.json({
     name: bizData.name,
     slug: bizData.slug,
+    logo: bizData.logo,
     overall_rating: Number(bizData.overall_rating || 0).toFixed(1),
     total_reviews_count: bizData.total_reviews_count || 0,
     gold_reviews_count: bizData.gold_reviews_count || 0,
