@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/utils/supabase/client";
-import { X, Loader2, Star, CheckCircle, AlertCircle, Save } from "lucide-react";
+import { X, Loader2, CheckCircle, Save } from "lucide-react";
 
 interface Props {
   isOpen: boolean;
@@ -56,7 +56,7 @@ export default function WidgetConfigModal({ isOpen, onClose, businessId }: Props
       .eq('id', businessId)
       .single();
 
-    if (reviewsData) setReviews(reviewsData as any);
+    if (reviewsData) setReviews(reviewsData as unknown as Review[]);
     
     // Load saved selection if it exists
     const savedIds = businessData?.widget_settings?.featured_review_ids || [];
@@ -160,7 +160,7 @@ export default function WidgetConfigModal({ isOpen, onClose, businessId }: Props
                         
                         {/* Text */}
                         <p className="text-sm text-slate-700 font-medium line-clamp-2 leading-relaxed">
-                          "{review.content}"
+                          &quot;{review.content}&quot;
                         </p>
                         
                         {/* Author */}
