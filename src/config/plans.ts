@@ -1,13 +1,13 @@
 export const PADDLE_PRICES = {
   monthly: {
-    Lite: "pri_01kfx532y8c53nqgpsz8cr811q", 
-    Pro: "pri_01kfxckr1ss0pcs1gj484br2p7",
-    Advanced: "pri_01kfxcpf8byccex25x8g99p8fc",
+    Lite: "pri_01kk72ryx8xavzk966w7g6scb6", 
+    Pro: "pri_01kk72w9thms93b7bz82js305b",
+    //Advanced: "pri_01kfxcpf8byccex25x8g99p8fc",
   },
   yearly: {
-    Lite: "pri_01kfxcgj9sp1gjgmqyf8ach9xz",
-    Pro: "pri_01kfxcvr0zty21g64ad448w0n7",
-    Advanced: "pri_01kfxct08g0037qx40d1pt1qap",
+    Lite: "pri_01kk72t4czgcsmwt5ts0cwm7h7",
+    Pro: "pri_01kk72x2091df367a7n6vw0yfw",
+    //Advanced: "pri_01kfxct08g0037qx40d1pt1qap",
   }
 };
 
