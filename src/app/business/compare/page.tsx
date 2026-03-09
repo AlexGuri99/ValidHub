@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, Shield, Zap, Lock, BarChart3, HelpCircle, ArrowRight } from "lucide-react";
+import { Percent, Shield, Zap, Lock, Mail, HelpCircle, DollarSign, BarChart3 } from "lucide-react";
 import BusinessHeader from "@/components/BusinessHeader";
 import Footer from "@/components/Footer";
 import Link from "next/link";
@@ -26,7 +26,7 @@ export default function ComparisonPage() {
             setUser(user);
         };
         getUser();
-    }, []);
+    }, [supabase.auth]);
 
     return (
         <>
@@ -88,13 +88,15 @@ export default function ComparisonPage() {
                                 <ComparisonRow 
                                     feature="Starting Price (Verified)" 
                                     legacy="$250 - $600 / mo" 
-                                    validHub="$0 / mo" 
+                                    validHub="$50 / mo" 
                                     highlight 
+                                    icon={<DollarSign className="w-4 h-4 text-slate-400" />}
                                 />
                                 <ComparisonRow 
                                     feature="Free Review Invites" 
-                                    legacy="50 / mo" 
-                                    validHub="100 / mo" 
+                                    legacy="200 / mo" 
+                                    validHub="500 / mo" 
+                                    icon={<Mail className="w-4 h-4 text-slate-400" />}
                                 />
                                 <ComparisonRow 
                                     feature="Contract Lock-in" 
@@ -112,13 +114,14 @@ export default function ComparisonPage() {
                                 <ComparisonRow 
                                     feature="Buyer Intent Data" 
                                     legacy="Enterprise Only ($15k+)" 
-                                    validHub="Included in Advanced ($199)" 
+                                    validHub="Planned" 
                                     icon={<BarChart3 className="w-4 h-4 text-slate-400" />}
                                 />
                                 <ComparisonRow 
                                     feature="Platform Commission" 
                                     legacy="0% (But high fees)" 
                                     validHub="0% Forever" 
+                                    icon={<Percent className="w-4 h-4 text-slate-400" />}
                                 />
                             </div>
 
@@ -126,7 +129,7 @@ export default function ComparisonPage() {
                             <div className="bg-slate-50 p-6 text-center border-t border-slate-200">
                                 <p className="text-xs text-slate-400 max-w-3xl mx-auto leading-relaxed">
                                     * Comparison reflects standard publicly available pricing and features of major competitors (e.g., Trustpilot Standard, G2 Core) as of January 2026.
-                                    "Legacy Platforms" refers to the general market standard. ValidHub is not affiliated with any trademarks mentioned.
+                                    &quot;Legacy Platforms&quot; refers to the general market standard. ValidHub is not affiliated with any trademarks mentioned.
                                 </p>
                             </div>
                         </div>
@@ -141,14 +144,14 @@ export default function ComparisonPage() {
                                 <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6">
                                     <Shield className="w-6 h-6 text-indigo-600" />
                                 </div>
-                                <h3 className="text-3xl font-bold text-slate-900 mb-4">Trust built on Math, not "Trust me bro."</h3>
+                                <h3 className="text-3xl font-bold text-slate-900 mb-4">Trust built on Math, not &quot;Trust me bro.&quot;</h3>
                                 <p className="text-slate-600 leading-relaxed mb-6">
-                                    Most legacy platforms <strong>don't actually verify purchases</strong>.
+                                    Most legacy platforms <strong>don&apos;t actually verify purchases</strong>.
                                     They often allow anyone with an email address to post a review, making it incredibly easy to manufacture fake reputation.
                                 </p>
                                 <p className="text-slate-600 leading-relaxed font-medium">
                                     ValidHub is different. We require a <strong>cryptographically signed receipt</strong> (DKIM).
-                                    It's impossible to fake without hacking Google or Stripe directly.
+                                    It&apos;s impossible to fake without hacking Google or Stripe directly.
                                     We deliver 100% mathematical certainty.
                                 </p>
                             </div>
@@ -175,7 +178,7 @@ export default function ComparisonPage() {
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl group-hover:bg-indigo-500/30 transition-all"></div>
                                 <div className="relative z-10">
                                     <div className="text-xs font-bold text-indigo-400 uppercase mb-2 tracking-widest">Buyer Intent</div>
-                                    <div className="text-2xl font-bold text-white mb-4">"Microsoft is looking at you."</div>
+                                    <div className="text-2xl font-bold text-white mb-4">&quot;Microsoft is looking at you.&quot;</div>
                                     <div className="space-y-2">
                                         <div className="flex items-center gap-3 p-3 bg-white/10 rounded-lg border border-white/5">
                                             <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
@@ -195,10 +198,10 @@ export default function ComparisonPage() {
                                 <h3 className="text-3xl font-bold text-slate-900 mb-4">Enterprise Data. Startup Price.</h3>
                                 <p className="text-slate-600 leading-relaxed mb-6">
                                     Knowing <em>who</em> is reading your reviews is just as important as the reviews themselves.
-                                    Traditionally, this "Buyer Intent" data costs upwards of <strong>$15,000/year</strong> on platforms like G2.
+                                    Traditionally, this &quot;Buyer Intent&quot; data costs upwards of <strong>$15,000/year</strong> on platforms like G2.
                                 </p>
                                 <p className="text-slate-600 leading-relaxed font-medium">
-                                    We include it in our Advanced plan ($199/mo). Turn your reputation page into a lead generation machine.
+                                    This feature is planned for the future and will be included in our upcoming Pro+ plan. Turn your reputation page into a lead generation machine!
                                 </p>
                             </div>
                         </div>

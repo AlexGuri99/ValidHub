@@ -16,20 +16,7 @@ import BusinessTabs from "./dashboard/BusinessTabs";
 import EmptySlotView from "./dashboard/views/EmptySlotView";
 import EmailInvitationsView from "./dashboard/views/EmailInvitationsView";
 
-import {
-  LayoutDashboard,
-  BarChart3,
-  Bell,
-  CreditCard,
-  Settings,
-  LogOut,
-  Building2,
-  Plus,
-  Layers,
-  Mail,
-  Menu,
-  X
-} from "lucide-react";
+import { LayoutDashboard, BarChart3, Bell, CreditCard, Settings, LogOut, Building2, Plus, Layers, Mail, Menu, X } from "lucide-react";
 
 export interface BusinessData {
   id: string;
@@ -121,6 +108,7 @@ export default function BusinessDashboard() {
       }
     };
     fetchBusinessData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase]);
 
   const activeBusiness = businesses.find(b => b.id === activeBusinessId);

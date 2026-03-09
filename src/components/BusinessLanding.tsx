@@ -26,6 +26,9 @@ export default function BusinessLanding() {
     const [feedbackMsg, setFeedbackMsg] = useState("");
 
     const supabase = createClient();
+    
+    const isDev = process.env.NODE_ENV === "development";
+    const businessHost = isDev ? "http://business.localhost:3000" : "https://business.validhub.net";
 
     // 1. CHECK AUTH ON LOAD
     useEffect(() => {
@@ -102,12 +105,15 @@ export default function BusinessLanding() {
                         <div className="flex gap-4">
                             {/* LOGIC CHANGE: If logged in, go to dashboard. If guest, register. */}
                             <button
-                                onClick={() => user ? window.location.href = "/business/dashboard" : openAuth('register')}
+                                onClick={() => user ? window.location.href = `${businessHost}/dashboard` : openAuth('register')}
                                 className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all active:scale-95 text-lg"
                             >
                                 {user ? "Go to Dashboard" : "Start Free Now"}
                             </button>
-                            <button className="px-8 py-4 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 font-bold rounded-xl transition-all text-lg">
+                            <button 
+                                onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
+                                className="px-8 py-4 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 font-bold rounded-xl transition-all text-lg"
+                            >
                                 View Pricing
                             </button>
                         </div>
@@ -184,7 +190,7 @@ export default function BusinessLanding() {
                                 )}
                             </div>
                             <div className="mt-6 pt-6 border-t border-slate-100 flex items-center gap-3">
-                                <span className="text-xs text-slate-400">Join 400+ verified businesses</span>
+                                <span className="text-xs text-slate-400">Join 100+ verified businesses</span>
                             </div>
                         </div>
                     </div>

@@ -18,7 +18,7 @@ export default function MiniComparison() {
             <span className="text-slate-400 line-through decoration-rose-500 decoration-4"> old way.</span>
           </h3>
           <p className="text-lg text-slate-500 max-w-2xl mx-auto">
-            Stop paying "Ransomware" prices for features that should be free.
+            Stop paying &quot;Ransomware&quot; prices
           </p>
         </div>
 
@@ -58,7 +58,7 @@ export default function MiniComparison() {
             <ComparisonRow
               feature="Starting Price"
               legacy="$250 - $600 / mo"
-              validHub="$0 / mo"
+              validHub="$50 / mo"
               highlight
             />
 
