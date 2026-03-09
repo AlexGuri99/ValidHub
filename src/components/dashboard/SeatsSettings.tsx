@@ -219,7 +219,7 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                 </h2>
                 <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
                     <div>
-                        <h3 className="text-sm font-bold text-slate-900">Verification Rules</h3>
+                        <h3 className="text-normal font-bold text-slate-900">Verification Rules</h3>
                         <p className="text-xs text-slate-500 mt-1 max-w-md">
                             Update these settings if you change your email provider or payment processor to ensure new customer receipts are verified correctly.
                         </p>
@@ -245,119 +245,125 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                     </div>
                     <button
                         onClick={() => setActionModalType('email')}
-                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-200"
+                        className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-lg transition-colors shadow-sm text-sm whitespace-nowrap"
                     >
                         Change My Email
                     </button>
                 </div>
             </section>
 
-            {/* 2. OWNERSHIP (Owner Only) */}
-            {isOwner && activeMembers.length > 0 && (
-                <section>
-                    <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <Crown className="w-5 h-5 text-yellow-500" /> Ownership
-                    </h2>
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
-                        <p className="text-sm text-yellow-800 mb-4">
-                            Transfer ownership to another member. You will become an Editor.
-                        </p>
-                        <div className="flex gap-3">
-                            <select
-                                value={selectedNewOwner}
-                                onChange={(e) => setSelectedNewOwner(e.target.value)}
-                                className="flex-1 px-4 py-2 bg-white border border-yellow-300 rounded-lg text-sm text-slate-900 focus:outline-none"
-                            >
-                                <option value="">Select new owner...</option>
-                                {activeMembers.map(m => (
-                                    <option key={m.id} value={m.profile_id}>{m.profiles?.email}</option>
-                                ))}
-                            </select>
-                            <button
-                                onClick={handleTransferOwnership}
-                                disabled={!selectedNewOwner}
-                                className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm"
-                            >
-                                Transfer
-                            </button>
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* 3. TEAM MEMBERS */}
-            <section className="pt-8 border-t border-slate-200">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <Users className="w-5 h-5" /> Team members
-                    </h2>
-                    <span className="text-normal font-bold text-slate-500">{usedSeats} / {isUnlimited ? "∞" : limit} Seats</span>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
-                    {/* Invite Box */}
-                    <form onSubmit={handleInvite} className="p-4 border-b border-slate-100 flex gap-3 bg-slate-50/50">
-                        <div className="flex-1 relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                            <input
-                                type="email"
-                                required
-                                placeholder="colleague@company.com"
-                                value={inviteEmail}
-                                onChange={(e) => setInviteEmail(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-                            />
-                        </div>
-                        <button
-                            disabled={isInviting || (!isUnlimited && usedSeats >= limit)}
-                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-2"
-                        >
-                            <Plus className="w-4 h-4" /> Invite
-                        </button>
-                    </form>
-
-                    {error && <div className="p-3 bg-red-50 text-red-600 text-xs font-bold border-b border-red-100">{error}</div>}
-
-                    {/* Member List */}
-                    {members.map((member) => {
-                        const isMe = member.profile_id === currentUser?.id;
-                        const email = (isMe ? currentUser?.email : member.profiles?.email) || member.invite_email || "Unknown";
-                        const displayName = email.split('@')[0];
-
-                        return (
-                            <div key={member.id} className="p-4 flex items-center justify-between border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                                <div className="flex items-center gap-4">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${member.status === 'active' ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
-                                        {email.charAt(0).toUpperCase()}
-                                    </div>
-                                    <div>
-                                        <div className="font-bold text-slate-900 text-sm">
-                                            {displayName} {isMe && <span className="text-slate-400 font-normal">(You)</span>}
-                                        </div>
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                            <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${member.role === 'owner' ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-slate-50 text-slate-500 border-slate-100"}`}>
-                                                {member.role}
-                                            </span>
-                                            {member.status === 'invited' && <span className="text-[10px] text-orange-500 flex items-center gap-1"><Clock className="w-3 h-3" /> Invited</span>}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Only allow removing OTHERS. Self-removal is now in Danger Zone. */}
-                                {isOwner && !isMe && (
-                                    <button
-                                        onClick={() => handleRemoveUser(member.id, member.profile_id)}
-                                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                        title="Remove User"
+            {/* ================= HIDDEN SEATS FEATURE ================= */}
+            {false && (
+                <>
+                    {/* 2. OWNERSHIP (Owner Only) */}
+                    {isOwner && activeMembers.length > 0 && (
+                        <section>
+                            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <Crown className="w-5 h-5 text-yellow-500" /> Ownership
+                            </h2>
+                            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
+                                <p className="text-sm text-yellow-800 mb-4">
+                                    Transfer ownership to another member. You will become an Editor.
+                                </p>
+                                <div className="flex gap-3">
+                                    <select
+                                        value={selectedNewOwner}
+                                        onChange={(e) => setSelectedNewOwner(e.target.value)}
+                                        className="flex-1 px-4 py-2 bg-white border border-yellow-300 rounded-lg text-sm text-slate-900 focus:outline-none"
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <option value="">Select new owner...</option>
+                                        {activeMembers.map(m => (
+                                            <option key={m.id} value={m.profile_id}>{m.profiles?.email}</option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        onClick={handleTransferOwnership}
+                                        disabled={!selectedNewOwner}
+                                        className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm"
+                                    >
+                                        Transfer
                                     </button>
-                                )}
+                                </div>
                             </div>
-                        );
-                    })}
-                </div>
-            </section>
+                        </section>
+                    )}
+
+                    {/* 3. TEAM MEMBERS */}
+                    <section className="pt-8 border-t border-slate-200">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <Users className="w-5 h-5" /> Team members
+                            </h2>
+                            <span className="text-normal font-bold text-slate-500">{usedSeats} / {isUnlimited ? "∞" : limit} Seats</span>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
+                            {/* Invite Box */}
+                            <form onSubmit={handleInvite} className="p-4 border-b border-slate-100 flex gap-3 bg-slate-50/50">
+                                <div className="flex-1 relative">
+                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                    <input
+                                        type="email"
+                                        required
+                                        placeholder="colleague@company.com"
+                                        value={inviteEmail}
+                                        onChange={(e) => setInviteEmail(e.target.value)}
+                                        className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                                    />
+                                </div>
+                                <button
+                                    disabled={isInviting || (!isUnlimited && usedSeats >= limit)}
+                                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-2"
+                                >
+                                    <Plus className="w-4 h-4" /> Invite
+                                </button>
+                            </form>
+
+                            {error && <div className="p-3 bg-red-50 text-red-600 text-xs font-bold border-b border-red-100">{error}</div>}
+
+                            {/* Member List */}
+                            {members.map((member) => {
+                                const isMe = member.profile_id === currentUser?.id;
+                                const email = (isMe ? currentUser?.email : member.profiles?.email) || member.invite_email || "Unknown";
+                                const displayName = email.split('@')[0];
+
+                                return (
+                                    <div key={member.id} className="p-4 flex items-center justify-between border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${member.status === 'active' ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
+                                                {email.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-slate-900 text-sm">
+                                                    {displayName} {isMe && <span className="text-slate-400 font-normal">(You)</span>}
+                                                </div>
+                                                <div className="flex items-center gap-2 mt-0.5">
+                                                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${member.role === 'owner' ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-slate-50 text-slate-500 border-slate-100"}`}>
+                                                        {member.role}
+                                                    </span>
+                                                    {member.status === 'invited' && <span className="text-[10px] text-orange-500 flex items-center gap-1"><Clock className="w-3 h-3" /> Invited</span>}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Only allow removing OTHERS. Self-removal is now in Danger Zone. */}
+                                        {isOwner && !isMe && (
+                                            <button
+                                                onClick={() => handleRemoveUser(member.id, member.profile_id)}
+                                                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                title="Remove User"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                </>
+            )}
+            {/* ================= END HIDDEN SEATS FEATURE ================= */}
 
             {/* 4. DELETE ACCOUNT */}
             <section className="pt-8 border-t border-slate-200">
@@ -372,15 +378,12 @@ export default function SeatsSettings({ businessId, planTier, businessName, curr
                         <div>
                             <h3 className="text-lg font-bold text-slate-900">Delete my account</h3>
                             <p className="text-sm text-red-700/80 mt-1">
-                                Delete yourself from this business team, you will lose access to the dashboard.
-                            </p>
-                            <p className="text-xs text-red-700/80 mt-1">
-                                <strong><u>Note:</u> If you&apos;re the only one left on the team, this action will delete the business and cannot be undone.</strong>
+                                Delete yourself from this business team, <strong>you will lose access to the dashboard.</strong>
                             </p>
                         </div>
                         <button
                             onClick={() => myMemberRecord && handleRemoveUser(myMemberRecord.id, myMemberRecord.profile_id)}
-                            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-200"
+                            className="px-5 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors shadow-sm whitespace-nowrap text-sm"
                         >
                             Delete my account
                         </button>

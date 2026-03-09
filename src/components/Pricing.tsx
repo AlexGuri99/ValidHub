@@ -19,7 +19,7 @@ const plans = [
     features: [
       "Claim your ValidHub profile",
       "1 Domain / Product",
-      "3 User Seats",
+      //"3 User Seats",
       "100 email invites / mo",
       "1 Downloadable Verified Badge",
       "Standard SLA Support"
@@ -35,7 +35,7 @@ const plans = [
     durationLabel: "1 month free on annual",
     features: [
       "Up to 2 Domains / Products",
-      "6 User Seats",
+      //"6 User Seats",
       "500 email invites / mo",
       "3 Downloadable Verified Badges",
       "Standard SLA Support"
@@ -51,7 +51,7 @@ const plans = [
     durationLabel: "1 month free on annual",
     features: [
       "Up to 3 Domains / Products",
-      "9 User Seats",
+      //"9 User Seats",
       "1,000 email invites / mo",
       "Custom CSS Widgets and Badges",
       "Competitor Analysis (Coming Soon!)",
