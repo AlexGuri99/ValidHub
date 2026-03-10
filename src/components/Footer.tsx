@@ -21,7 +21,7 @@ export default function Footer() {
               <span className="text-xl font-bold text-slate-900">ValidHub</span>
             </div>
             <p className="text-slate-500 text-sm mb-6 max-w-xs leading-relaxed">
-              The world's first immutable review platform. Built on trust for zero-bias transparency.
+              The world&apos;s first immutable review platform. Built on trust for zero-bias transparency.
             </p>
             <div className="flex gap-4">
               {/* Instagram */}
@@ -29,8 +29,14 @@ export default function Footer() {
                 <Instagram className="w-4 h-4" />
               </a>
 
-              {/* Product Hunt*/}
-              <a href="#" className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-[#DA552F] transition-colors" aria-label="Product Hunt">
+              {/* Product Hunt */}
+              <a 
+                href="https://www.producthunt.com/products/validhub" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-[#DA552F] transition-colors" 
+                aria-label="Product Hunt"
+              >
                 <PackageSearch className="w-4 h-4" />
               </a>
 
