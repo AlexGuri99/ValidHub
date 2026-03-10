@@ -5,7 +5,7 @@ import { Afacad_Flux } from "next/font/google";
 import WriteReviewButton from "@/components/WriteReviewButton";
 import ReviewsList from "@/components/ReviewsList";
 import RatingExplainer from "@/components/RatingExplainer";
-import { BadgeCheck, Ghost, Mail, CornerDownRight } from "lucide-react";
+import { BadgeCheck, Mail } from "lucide-react";
 
 const afacad = Afacad_Flux({
   subsets: ["latin"],
@@ -52,9 +52,22 @@ const StarRating = ({ rating, size = "w-6 h-6" }: { rating: number, size?: strin
   );
 };
 
-export default async function CompanyPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CompanyPage({ 
+  params, 
+  searchParams 
+}: { 
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
   const supabase = await createClient();
+
+  // Pagination Math (10 per page)
+  const currentPage = Number(resolvedSearchParams?.page) || 1;
+  const reviewsPerPage = 10;
+  const from = (currentPage - 1) * reviewsPerPage;
+  const to = from + reviewsPerPage - 1;
 
   // 1. Get Current User
   const { data: { user } } = await supabase.auth.getUser();
@@ -80,8 +93,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     hasReviewed = (count || 0) > 0;
   }
 
-  // 3. Fetch Reviews
-  const { data: reviews } = await supabase
+  // 3. Fetch Reviews (with range and count)
+  const { data: reviews, count: totalReviewsCount } = await supabase
     .from("reviews")
     .select(`
       *, 
@@ -90,12 +103,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           username,
           reviews (id) 
       ) 
-  `)
+    `, { count: 'exact' }) // <-- We ask Supabase for the total count here
     .eq("business_id", company.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(from, to); // <-- This limits it to 10 per page
 
   const reviewList = reviews || [];
-  const reviewCount = reviewList.length;
+  const totalPages = Math.ceil((totalReviewsCount || 0) / reviewsPerPage);
 
   return (
     <main className={`${afacad.className} min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-200`}>
@@ -182,7 +196,39 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       <div className="max-w-7xl mx-auto px-6 py-8 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           {/* LEFT COL: Reviews Stream */}
-          <ReviewsList reviews={reviewList} companyName={company.name} />
+          {/* LEFT COL: Reviews Stream */}
+          <div className="lg:col-span-2 space-y-8">
+            <ReviewsList reviews={reviewList} companyName={company.name} />
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-6 border-t border-slate-200">
+                <a
+                  href={currentPage > 1 ? `/company/${slug}?page=${currentPage - 1}` : '#'}
+                  className={`px-4 py-2 text-sm font-bold rounded-lg border ${
+                    currentPage === 1
+                      ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed pointer-events-none'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  ← Previous
+                </a>
+                <span className="text-sm font-medium text-slate-500">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <a
+                  href={currentPage < totalPages ? `/company/${slug}?page=${currentPage + 1}` : '#'}
+                  className={`px-4 py-2 text-sm font-bold rounded-lg border ${
+                    currentPage === totalPages
+                      ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed pointer-events-none'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  Next →
+                </a>
+              </div>
+            )}
+          </div>
           {/* RIGHT COL: Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
