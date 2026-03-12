@@ -173,6 +173,7 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
     const isValid =
         rating > 0 &&
         content.length >= 15 &&
+        content.length <= 200 &&
         verificationType !== null &&
         verificationFile !== null &&
         isIncentivized === true &&
@@ -215,17 +216,20 @@ export default function WriteReviewModal({ isOpen, onClose, business }: WriteRev
 
                 {/* 2. TEXT CONTENT */}
                 <div className="mb-6">
-                    <h4 className="font-bold text-normal text-slate-900 mb-3 flex items-center gap-2">
-                        Description <span className="text-red-500">*</span>
-                    </h4>
+                    <div className="flex justify-between items-end mb-3">
+                        <h4 className="font-bold text-normal text-slate-900 flex items-center gap-2">
+                            Description <span className="text-red-500">*</span>
+                        </h4>
+                    </div>
                     <textarea
                         value={content}
+                        maxLength={200}
                         onChange={(e) => setContent(e.target.value)}
-                        placeholder="Share your honest experience (min 15 characters)..."
+                        placeholder="Share your honest experience (15-200 characters)..."
                         className="w-full h-24 bg-slate-50 border border-slate-200 text-slate-900 p-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-slate-400 resize-none text-sm"
                     />
                     <div className={`text-right text-[12px] mt-1 ${content.length < 15 ? 'text-red-400' : 'text-slate-400'}`}>
-                        {content.length}/15 required
+                        {content.length}/200 {content.length < 15 && "(min 15 required)"}
                     </div>
                 </div>
 
