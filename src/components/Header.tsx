@@ -7,7 +7,7 @@ import AuthModal from './AuthModal';
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@supabase/supabase-js';
 import Image from 'next/image';
-import { Star, Settings, LogOut, Bell, X, Menu } from "lucide-react";
+import { Star, Settings, LogOut, X, Menu } from "lucide-react";
 
 interface HeaderProps {
     activeTab?: string;
@@ -141,14 +141,6 @@ export default function Header({}: HeaderProps) {
                                             >
                                                 <Star className="w-4 h-4" />
                                                 My reviews
-                                            </Link>
-
-                                            <Link
-                                                href="/notifications"
-                                                className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
-                                            >
-                                                <Bell className="w-4 h-4" />
-                                                Notifications
                                             </Link>
 
                                             <Link
