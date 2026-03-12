@@ -482,6 +482,10 @@ export default function ClaimBusinessModal({ isOpen, onClose, onClaimSuccess }: 
                                     <UploadCloud className="w-8 h-8 text-indigo-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
                                     <p className="text-normal font-bold text-indigo-900">Auto-Detect Settings</p>
                                     <p className="text-sm text-indigo-600/70 mb-2">Drag & drop a past receipt (.eml)</p>
+                                    <div className="mx-auto max-w-sm mt-2 mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-left text-xs text-yellow-800 pointer-events-none">
+                                        <span className="font-bold block mb-0.5">How to get a .eml file:</span> 
+                                        In Gmail, open a past customer receipt, click the <b>3 vertical dots</b> (More) in the top right corner, and select <b>&quot;Download message&quot;</b>.
+                                    </div>
                                     {detectedFile && (
                                         <div className="inline-flex items-center gap-1 px-2 py-1 bg-white rounded text-xs text-green-600 font-bold border border-green-200">
                                             <CheckCircle className="w-3 h-3" /> {detectedFile}
