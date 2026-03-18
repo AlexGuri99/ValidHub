@@ -51,7 +51,6 @@ export default function Footer() {
           <div className="flex flex-col gap-3">
             <h4 className="font-bold text-slate-900 text-sm">Company</h4>
             <a href={`${mainHost}/about`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">About</a>
-            <a href={`${mainHost}/blog`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Blog</a>
             <a href={`${mainHost}/faq`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">FAQ</a>
             <a href={`${mainHost}/contact`} className="text-slate-500 text-sm hover:text-blue-600 transition-colors">Contact</a>
           </div>

@@ -53,7 +53,7 @@ export default function Header({}: HeaderProps) {
     // 3. Define real paths for the tabs
     const tabs = [
         { name: 'Home', href: '/' },
-        { name: 'Blog', href: '#' },
+        { name: 'About', href: '/about/' },
         { name: 'For Businesses', href: businessHost },
     ];
 
