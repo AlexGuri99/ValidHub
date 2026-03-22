@@ -2,22 +2,26 @@ import { createClient } from "@/utils/supabase/server";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  
-  // 'next' is the path we want to send them to after they are logged in
   const next = searchParams.get("next") ?? "/"; 
+
+  // Determine the correct base URL
+  // Priority: Environment Variable > Production Domain > Localhost
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL 
+    ? process.env.NEXT_PUBLIC_SITE_URL 
+    : (process.env.NODE_ENV === "production" ? "https://validhub.net" : "http://localhost:3000");
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     
     if (!error) {
-      // SUCCESS: Redirect them to the homepage
-      return NextResponse.redirect(`${origin}${next}`);
+      // SUCCESS: Redirect using the fixed baseUrl
+      return NextResponse.redirect(`${baseUrl}${next}`);
     }
   }
 
-  // ERROR: If something goes wrong, send them to a login error page
-  return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  // ERROR: Redirect to an error page on the correct domain
+  return NextResponse.redirect(`${baseUrl}/auth/auth-code-error`);
 }
