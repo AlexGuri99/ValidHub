@@ -3,7 +3,7 @@
   "files": {
     "en": "locales/en.json"
   },
-  "targets": [],
+  "targets": ["ru","kr"],
   "glossary": {
     "terms": {},
     "doNotTranslate": []
