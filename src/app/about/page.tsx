@@ -36,7 +36,7 @@ export default function AboutPage() {
 
                     {/* Subtext */}
                     <p className="text-xl text-slate-500 max-w-3xl mx-auto leading-relaxed animate-in fade-in slide-in-from-bottom-6 duration-700 delay-200">
-                        We started with a simple belief: Truth shouldn't be paywalled. We replaced expensive gatekeepers with transparent technology, ensuring your reputation is defined by your quality, not your budget.  </p>
+                        We started with a simple belief: Truth shouldn't be paywalled. We replaced gatekeepers with transparent technology, ensuring your reputation is defined by your quality, not your budget.  </p>
                 </section>
 
                 {/* ================= CHAPTER 1: THE REALITY CHECK (Redone) ================= */}
